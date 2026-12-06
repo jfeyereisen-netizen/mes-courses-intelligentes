@@ -521,6 +521,36 @@
           </div>
         </div>
 
+        <div class="card" style="margin-bottom:18px;" id="auchan-bench-card">
+          <div class="section-header">
+            <div>
+              <h3 class="section-title">🛒 Audit Panier Réel Auchan Drive — Vos produits les plus achetés (Top liste)</h3>
+              <div class="section-meta" id="auchan-bench-meta">Tarifs réels vérifiés en rayon Drive Mont-Saint-Martin (06/12/2026), remises panier et Waaoh! incluses</div>
+            </div>
+            <div class="chips-row" id="auchan-bench-chips">
+              <button type="button" class="filter-chip is-active" data-bfilter="all">Tout voir</button>
+              <button type="button" class="filter-chip" data-bfilter="win">✅ Gagnant Auchan</button>
+              <button type="button" class="filter-chip" data-bfilter="keep">🏠 Garder BE / LU</button>
+              <button type="button" class="filter-chip" data-bfilter="na">Absents / Indispo</button>
+            </div>
+          </div>
+          <div class="kpi-grid" id="auchan-bench-kpis"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Produit le plus acheté (fréq.)</th>
+                  <th>Votre dernier prix</th>
+                  <th>Équivalent Auchan Drive Mont-St-Martin</th>
+                  <th>Prix réel au panier</th>
+                  <th>Verdict &amp; gain</th>
+                </tr>
+              </thead>
+              <tbody id="auchan-bench-body"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="card">
           <div class="section-header">
             <div>
@@ -1018,19 +1048,57 @@ function doPost(e) {
       }));
 
       const FAMILY_ADVICE = {
-        "Eau Contrex 6x1,5L": "Toujours acheter en France (Super U / Auchan) : économie directe vs Cactus.",
-        "Chocolat Lindt Excellence 85%": "À stocker en France (2,29 € Super U) ; jusqu'à 2× plus cher en Belgique.",
-        "Sauce / Pâtes Barilla": "Sauces Barilla 400g imbattables en France (1,68–2,00 €).",
-        "Céréales Country Store 750g": "Cactus Belle-Étoile gagnant à 4,99 € vs 7,35 € chez AD Delhaize.",
-        "Yaourt Activia Nature": "Colruyt promo 2+2 (1,15 €/kg) ou Auchan 12×125g (3,51 €) / Super U.",
-        "Eau Spa Reine": "Privilégier Colruyt en promo (0,55 €/L) ou BIB 10L en offre.",
-        "Salade de céleri traiteur": "3,99 € Delhaize (+65 %) vs Cactus 2,39 € ou céleri maison ~1,20 €.",
-        "Chou blanc 300g": "Sachets 300g à ~7 €/kg : passer au chou entier (1,70 €/kg) économise ~18 €/mois.",
-        "Poulet (filet / brochette)": "Prendre le filet nature Colruyt (6,15–8,50 €/kg) plutôt que sauce poivre (13,80 €/kg).",
+        "Eau Contrex 6x1,5L": "3,08 € Super U ou 3,23 € Auchan Drive Mont-St-Martin (vs 3,95 € Cactus).",
+        "Chocolat Lindt Excellence 85%": "Promo Auchan Drive 3=2 : 5,28 € les 3 au panier (1,76 €/tabl.) vs 2,70 € Super U et 4,27+ € BE.",
+        "Sauce / Pâtes Barilla": "Spaghetti Barilla n°5 à 0,96 € chez Auchan Drive (Penne Auchan 0,60 € net).",
+        "Céréales Country Store 750g": "Absent sur Auchan Drive : garder Cactus Belle-Étoile à 4,99 € (vs 7,35 € Delhaize).",
+        "Yaourt Activia Nature": "Activia Nature 16x125g à 4,95 € Auchan Drive (ou Activia Fraise −50 % 2ème = 2,39 €/kg) ; Colruyt 2+2.",
+        "Eau Spa Reine": "Absent sur Auchan Drive : garder Colruyt (0,83 €/1,5L) ou Cristaline 5L à 0,13 €/L net chez Auchan.",
+        "Salade de céleri traiteur": "Auchan Céleri rémoulade 300g à 1,19 € (Bonduelle 1,70 €) : −50 % à −70 % vs Cactus (2,39 €) et Delhaize (3,99 €).",
+        "Œufs frais / Bio": "Auchan Plein air x12 à 3,11 € (0,26 €/œuf) ou Bio x6 à 2,27 € : −45 % vs Delhaize Rachecourt (0,49 €/œuf).",
+        "St Môret": "St Môret 150g à 2,02 € chez Auchan Drive (ou 300g à 3,57 €) : −47 % vs Colruyt/Carrefour (3,85–3,99 €).",
+        "Crème culinaire / fraîche": "Auchan Crème 15 % 3x20cl à 1,93 € (3,22 €/L) : ~3× moins cher que Balade Colruyt (9,16 €/L).",
+        "Coca-Cola Zero": "Pack 20x33cl à 9,99 € au panier Auchan (−10 %, soit 0,50 €/canette) vs 0,82 €/canette Colruyt.",
+        "Soupline lingettes": "Soupline x20 à 3,24 € chez Auchan Drive (marque Auchan x20 à 1,81 €) vs 4,49 € BE.",
+        "Pâtes Spaghetti / Capellini": "Auchan Spaghetti 500g à 0,75 € (0,68 € net Waaoh) ou Barilla 0,96 € vs Soubry Colruyt (1,25 €).",
+        "Chou blanc 300g": "Chou blanc entier 1,99 € Auchan (1,79 € net) au lieu de 1,99 € les 300g Colruyt.",
+        "Poulet (filet / brochette)": "Garder Colruyt Virton (6,15–6,79 €/kg filet nature) : Auchan Drive est à 11,48–12,97 €/kg.",
         "Blancs de poireaux": "Colruyt 1 kg (1,79–2,79 €) ou Auchan (1,99 €) plutôt que barquette Cactus (2,99 €).",
-        "Courgettes": "Colruyt (~1,85 €/kg) ~2× moins cher que Cactus à l'unité.",
+        "Courgettes": "Colruyt (~1,85–1,88 €/kg) gagnant (courgettes fraîches souvent indispo Drive).",
         "Pain noisettes-raisins / graines": "Pilier Colruyt à 2,99 € — excellent rapport qualité/prix à garder tel quel."
       };
+
+      const AUCHAN_CART_BENCHMARK = [
+        { fam: "Chocolat Lindt Excellence 85%", freq: 6, refStore: "Auchan / Super U", refPrice: "2,63–2,70 €/tabl.", refVal: 26.30, unit: "€/kg", auchanLabel: "Lindt Excellence 85% 100g (panier testé x3)", cartPrice: "5,28 € les 3 (1,76 €/tabl.)", cartVal: 17.60, badge: "3=2 au panier", avail: "Dispo", verdict: "win", note: "Vérifié au panier : 7,92 € − 2,64 € remise = 5,28 €" },
+        { fam: "Salade de céleri traiteur", freq: 13, refStore: "Cactus / Delhaize", refPrice: "2,39 € (7,47 €/kg) / 3,99 €", refVal: 7.47, unit: "€/kg", auchanLabel: "AUCHAN Céleri rémoulade 300g (ou Bonduelle 1,70 €)", cartPrice: "1,19 € (3,97 €/kg)", cartVal: 3.97, badge: "Tarif normal", avail: "Dispo", verdict: "win", note: "−47 % vs Cactus et −70 % vs Delhaize" },
+        { fam: "Œufs frais / Bio", freq: 20, refStore: "AD Delhaize / Cactus", refPrice: "2,95 €/6 (0,49 €/u) · 4,49 €/10", refVal: 0.45, unit: "€/u", auchanLabel: "AUCHAN Œufs plein air x12 (ou Bio x6 à 2,27 €)", cartPrice: "3,11 € (0,26 €/œuf)", cartVal: 0.26, badge: "Tarif normal", avail: "Dispo", verdict: "win", note: "−42 % à −47 % par œuf vs BE/LU" },
+        { fam: "St Môret", freq: 6, refStore: "Colruyt / Carrefour", refPrice: "3,85–3,99 € (150g)", refVal: 25.67, unit: "€/kg", auchanLabel: "ST MÔRET 150g (ou 300g à 3,57 €)", cartPrice: "2,02 € (13,47 €/kg)", cartVal: 13.47, badge: "Tarif normal", avail: "Dispo", verdict: "win", note: "−48 % vs Colruyt (3,85 €) et Carrefour (3,99 €)" },
+        { fam: "Crème culinaire / fraîche", freq: 13, refStore: "Colruyt / Cactus", refPrice: "2,29–2,95 € / 25cl (9,16+ €/L)", refVal: 9.16, unit: "€/L", auchanLabel: "AUCHAN Crème fluide légère 15 % (3x20cl)", cartPrice: "1,93 € (3,22 €/L)", cartVal: 3.22, badge: "Tarif normal", avail: "Dispo", verdict: "win", note: "−65 % vs Balade So Light Colruyt (2,29 €/25cl)" },
+        { fam: "Coca-Cola Zero", freq: 6, refStore: "Colruyt Virton", refPrice: "0,82 €/canette (2,48 €/L)", refVal: 2.48, unit: "€/L", auchanLabel: "COCA-COLA ZÉRO slim 20x33cl (vérifié au panier)", cartPrice: "9,99 € (−10 %, 1,51 €/L)", cartVal: 1.51, badge: "−1,11 € panier", avail: "Dispo", verdict: "win", note: "Vérifié au panier : 0,50 €/canette vs 0,82 € Colruyt (−39 %)" },
+        { fam: "Pâtes Spaghetti / Capellini", freq: 6, refStore: "Colruyt Virton", refPrice: "1,25 € Soubry 500g", refVal: 2.50, unit: "€/kg", auchanLabel: "AUCHAN Spaghetti 500g (ou Barilla n°5 à 0,96 €)", cartPrice: "0,75 € (0,68 € net)", cartVal: 1.35, badge: "10 % Waaoh", avail: "Dispo", verdict: "win", note: "Vérifié au panier : 0,75 € + 0,08 € cagnotte Waaoh" },
+        { fam: "Soupline lingettes", freq: 6, refStore: "Colruyt / Delhaize", refPrice: "4,49 € (x20)", refVal: 4.49, unit: "€/u", auchanLabel: "SOUPLINE grand air x20 (ou Auchan x20 à 1,81 €)", cartPrice: "3,24 € (ou 1,81 €)", cartVal: 3.24, badge: "Tarif normal", avail: "Dispo", verdict: "win", note: "−28 % (Soupline) à −60 % (marque Auchan)" },
+        { fam: "Céréales Weetabix 430g", freq: 8, refStore: "Colruyt / Cactus", refPrice: "3,89–3,99 €", refVal: 3.89, unit: "€/u", auchanLabel: "WEETABIX Original 430g", cartPrice: "3,31 € (7,70 €/kg)", cartVal: 3.31, badge: "Tarif normal", avail: "Dispo", verdict: "win", note: "−15 % vs Colruyt (3,89 €) et Cactus (3,99 €)" },
+        { fam: "Olives", freq: 8, refStore: "AD Delhaize Virton", refPrice: "2,99 € (Vertes / Kalamata)", refVal: 2.99, unit: "€/u", auchanLabel: "AUCHAN Olives vertes 160g (Kalamata absent)", cartPrice: "0,99 € (0,89 € net)", cartVal: 0.89, badge: "10 % Waaoh", avail: "Partiel", verdict: "win", note: "Olives vertes 3× moins chères (Pouce 280g à 1,04 €) ; Kalamata absent" },
+        { fam: "Tomates fraîches / cerises", freq: 36, refStore: "Colruyt / Cactus", refPrice: "2,19 € cerises / 1,99 € passata", refVal: 1.99, unit: "€/u", auchanLabel: "Tomates cerises 250g (0,99 €) · Passata 680g (1,65 €)", cartPrice: "0,89 € net / 1,65 €", cartVal: 0.89, badge: "10 % Jour W!", avail: "Dispo", verdict: "win", note: "Cerises −59 % vs Delhaize (2,19 €) ; Passata 680g 1,65 € vs 1,99 € Cactus" },
+        { fam: "Citrons", freq: 8, refStore: "Colruyt / Delhaize", refPrice: "1,89 € (500g Colruyt)", refVal: 3.78, unit: "€/kg", auchanLabel: "Citrons jaunes Espagne 500g", cartPrice: "0,99 € (0,89 € net)", cartVal: 1.78, badge: "10 % Jour W!", avail: "Dispo", verdict: "win", note: "−53 % vs Colruyt Bio (1,89 €/500g le 03/12)" },
+        { fam: "Pommes", freq: 26, refStore: "Colruyt Virton", refPrice: "2,29–2,39 €/kg", refVal: 2.29, unit: "€/kg", auchanLabel: "Pommes Bicolores / Jaunes 2kg", cartPrice: "2,99 € (1,35 €/kg net)", cartVal: 1.35, badge: "10 % Jour W!", avail: "Dispo", verdict: "win", note: "−41 % vs Boskoop/Jonagored Colruyt" },
+        { fam: "Pommes de terre", freq: 12, refStore: "Cactus / Colruyt", refPrice: "3,29 €/1,5kg (2,19 €/kg)", refVal: 2.19, unit: "€/kg", auchanLabel: "AUCHAN Pommes de terre rouges ferme 2kg", cartPrice: "2,69 € (1,21 €/kg net)", cartVal: 1.21, badge: "10 % Jour W!", avail: "Dispo", verdict: "win", note: "Ou sac 5kg à 4,99 € (0,90 €/kg net) — −45 % vs Cactus" },
+        { fam: "Lait 1/2 écrémé 6x1L", freq: 6, refStore: "Colruyt / Super U", refPrice: "1,44 €/L Colruyt · 1,28 €/L Super U", refVal: 1.28, unit: "€/L", auchanLabel: "LACTEL 10x1L (9,99 €) · Sans lactose 6x1L (7,86 €)", cartPrice: "1,00 €/L (ou 1,31 €/L SL)", cartVal: 1.00, badge: "Prix Choc", avail: "Dispo", verdict: "win", note: "Lait 1/2 écrémé −22 % à −31 % ; Sans lactose 1,31 €/L vs 1,59 € Cactus" },
+        { fam: "Mozzarella", freq: 6, refStore: "Super U / Colruyt", refPrice: "1,15 € Galbani (1,05 € Cactus)", refVal: 1.15, unit: "€/u", auchanLabel: "GALBANI Mozzarella 125g (ou Pouce 0,74 €)", cartPrice: "1,08 € (8,64 €/kg)", cartVal: 1.08, badge: "Tarif normal", avail: "Dispo", verdict: "win", note: "Légèrement moins cher que Super U (1,15 €) et Colruyt (1,59 € Bufala)" },
+        { fam: "Jus d'orange 1L", freq: 6, refStore: "Cactus Belle Étoile", refPrice: "2,25 €/L", refVal: 2.25, unit: "€/L", auchanLabel: "AUCHAN Pur jus avec pulpe 1L (ou 4x1L 7,96 €)", cartPrice: "2,19 € (1,97 € net)", cartVal: 1.97, badge: "10 % Waaoh", avail: "Dispo", verdict: "win", note: "−12 % vs Cactus (2,25 €/L)" },
+        { fam: "Eau Contrex 6x1,5L", freq: 7, refStore: "Super U Montmédy", refPrice: "3,08 € (ou 3,23 € Auchan)", refVal: 3.08, unit: "€/u", auchanLabel: "CONTREX Eau minérale 6x1,5L", cartPrice: "3,23 € (0,36 €/L)", cartVal: 3.23, badge: "Hors promo", avail: "Dispo", verdict: "keep", note: "Même prix que votre ticket Auchan du 17/11 ; 0,15 € de moins chez Super U (en promo −1,50 €/lot)" },
+        { fam: "Poulet (filet / brochette)", freq: 26, refStore: "Colruyt Virton", refPrice: "6,15–6,79 €/kg (filet nature)", refVal: 6.79, unit: "€/kg", auchanLabel: "PRIX BAS Filets de poulet blanc 600g", cartPrice: "6,89 € (11,48 €/kg)", cartVal: 11.48, badge: "10 % Jour W!", avail: "Dispo", verdict: "keep", note: "Garder Colruyt Virton ! Quasi 2× moins cher (6,15–6,79 €/kg vs 10,33 €/kg net)" },
+        { fam: "Dinde (émincé / rôti / escalope)", freq: 25, refStore: "Colruyt / Delhaize", refPrice: "11,10 €/kg brochette Colruyt", refVal: 11.10, unit: "€/kg", auchanLabel: "Escalopes de dinde 500g", cartPrice: "6,15 € (12,30 €/kg)", cartVal: 12.30, badge: "10 % Jour W!", avail: "Dispo", verdict: "keep", note: "Garder Colruyt / Delhaize pour brochettes & émincé" },
+        { fam: "Rosbif cuit", freq: 13, refStore: "Colruyt Virton", refPrice: "26,65 €/kg", refVal: 26.65, unit: "€/kg", auchanLabel: "AUCHAN Rôti de bœuf 100g", cartPrice: "3,09 € (30,90 €/kg)", cartVal: 30.90, badge: "Anti-gaspi 2,16 €", avail: "Dispo", verdict: "keep", note: "Garder Colruyt (26,65 €/kg) sauf si promo anti-gaspi −30 % (21,60 €/kg)" },
+        { fam: "Myrtilles / Confiture myrtilles", freq: 10, refStore: "Colruyt Virton", refPrice: "2,45 € (Boni 61 % 370g)", refVal: 6.62, unit: "€/kg", auchanLabel: "AUCHAN 61 % 320g (2,60 €) · Bonne Maman 370g (3,10 €)", cartPrice: "2,60 € (8,13 €/kg)", cartVal: 8.13, badge: "Tarif normal", avail: "Dispo", verdict: "keep", note: "Garder Colruyt Boni 61 % 370g à 2,45 € (6,62 €/kg) + frais" },
+        { fam: "Yaourt Activia Nature", freq: 13, refStore: "Colruyt / Super U", refPrice: "5,21 €/16 · 1,15 €/kg (2+2)", refVal: 5.21, unit: "€/u", auchanLabel: "ACTIVIA Nature 16x125g (4,95 €)", cartPrice: "4,95 € (2,48 €/kg)", cartVal: 4.95, badge: "Bientôt dispo !", avail: "Indispo", verdict: "na", note: "Moins cher que Super U (5,21 €) quand il est en stock Drive ; sinon Activia fraise −50 % 2ème" },
+        { fam: "Courgettes", freq: 9, refStore: "Colruyt Virton", refPrice: "1,68–1,88 €/kg", refVal: 1.88, unit: "€/kg", auchanLabel: "Courgettes prix bas 1kg (frais) / Surgelé 1,30 €", cartPrice: "1,99 €/kg", cartVal: 1.99, badge: "Bientôt dispo !", avail: "Indispo", verdict: "na", note: "Frais indisponible au Drive le 06/12 -> garder Colruyt (1,88 €/kg)" },
+        { fam: "Dos / Filet de cabillaud", freq: 9, refStore: "AD Delhaize Virton", refPrice: "~27–32 €/kg frais", refVal: 27.00, unit: "€/kg", auchanLabel: "MON POISSONNIER Dos cabillaud (~200g)", cartPrice: "5,94 € (26,99 €/kg)", cartVal: 26.99, badge: "Bientôt dispo !", avail: "Indispo", verdict: "na", note: "Indisponible au Drive le 06/12 (Findus surgelé 440g dispo à 13,51 €)" },
+        { fam: "Eau Spa Reine", freq: 11, refStore: "Colruyt Virton", refPrice: "0,83 €/1,5L (0,55 €/L)", refVal: 0.55, unit: "€/L", auchanLabel: "Absent du catalogue (Cristaline 6x1,5L = 1,20 €)", cartPrice: "Non vendu", cartVal: 0, badge: "Absent", avail: "Absent", verdict: "na", note: "Garder Colruyt pour Spa Reine (ou basculer vers Cristaline 0,13 €/L)" },
+        { fam: "Graines de lin bio 500g", freq: 9, refStore: "Colruyt / Cactus", refPrice: "2,93–2,99 € Colruyt · 1,89 € Cactus", refVal: 1.89, unit: "€/u", auchanLabel: "Non référencé en sachet pur", cartPrice: "Non vendu", cartVal: 0, badge: "Absent", avail: "Absent", verdict: "na", note: "Garder Cactus (1,89 €) ou Colruyt (2,93–2,99 €)" },
+        { fam: "Céréales Country Store 750g", freq: 7, refStore: "Cactus Belle Étoile", refPrice: "4,99 €", refVal: 4.99, unit: "€/u", auchanLabel: "Kellogg's Country Store 750g", cartPrice: "Non vendu", cartVal: 0, badge: "Absent", avail: "Absent", verdict: "na", note: "Garder Cactus Belle Étoile (4,99 €)" },
+        { fam: "Lait amande choco 1L", freq: 8, refStore: "Cactus Belle Étoile", refPrice: "2,80–2,89 € (Alpro 3,95 € Delhaize)", refVal: 2.80, unit: "€/L", auchanLabel: "Alpro absent (Bjorg Amande Choco 1L à 2,75 €)", cartPrice: "2,75 € (2,06 € net)", cartVal: 2.06, badge: "25 % Waaoh", avail: "Dispo", verdict: "win", note: "Bjorg bio choco à 2,06 €/L net Waaoh (−26 % vs Cactus)" }
+      ];
 
       const AUCHAN_PROMOS = [
         { fam: "Chocolat Lindt Excellence 85%", altFams: ["Chocolat"], kind: "exact", title: "LINDT Excellence Noir 85% (100g)", badge: "3 achetés = 2 payés", promoDisplay: "2,64 € / tabl.", netDisplay: "1,76 € (17,60 €/kg)", netVal: 17.60, unit: "€/kg", note: "Imbattable vs Belgique (4,27–5,69 €) et Super U (2,70 €)", q: "Lindt Excellence 85" },
@@ -1507,6 +1575,62 @@ function doPost(e) {
           </tr>`;
         }).join('') || `<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--ink-muted);">Aucune promo Auchan ne correspond à ce filtre.</td></tr>`;
       }
+
+      let benchFilter = 'all';
+      function renderAuchanBenchmark(items, comparisons) {
+        const compByFam = {};
+        comparisons.forEach(c => { compByFam[c.fam] = c; });
+        const q = stripAccents(document.getElementById('auchan-search').value || document.getElementById('price-search').value || '').toLowerCase().trim();
+
+        const winsCount = AUCHAN_CART_BENCHMARK.filter(b => b.verdict === 'win').length;
+        const keepCount = AUCHAN_CART_BENCHMARK.filter(b => b.verdict === 'keep').length;
+        const naCount = AUCHAN_CART_BENCHMARK.filter(b => b.verdict === 'na').length;
+        const pctWins = AUCHAN_CART_BENCHMARK.filter(b => b.verdict === 'win' && b.refVal > 0 && b.cartVal > 0).map(b => Math.round(((b.refVal - b.cartVal) / b.refVal) * 100));
+        const avgWinPct = pctWins.length ? Math.round(pctWins.reduce((a, b) => a + b, 0) / pctWins.length) : 0;
+
+        document.getElementById('auchan-bench-kpis').innerHTML = `
+          <div class="kpi-card"><div class="kpi-label">Produits audités (Top liste)</div><div class="kpi-value">${AUCHAN_CART_BENCHMARK.length}</div><div class="kpi-sub">Vérifiés sur Auchan Drive 54350</div></div>
+          <div class="kpi-card"><div class="kpi-label">Gagnants Auchan Drive</div><div class="kpi-value" style="color:var(--sage);">${winsCount}</div><div class="kpi-sub">Gain moyen : −${avgWinPct} % au panier</div></div>
+          <div class="kpi-card"><div class="kpi-label">À garder en BE / LU</div><div class="kpi-value" style="color:var(--ochre);">${keepCount}</div><div class="kpi-sub">Viandes Colruyt, Super U, Cactus</div></div>
+          <div class="kpi-card"><div class="kpi-label">Absents / Indispo Drive</div><div class="kpi-value">${naCount}</div><div class="kpi-sub">Spa Reine, Country Store, Lin…</div></div>
+        `;
+
+        const rows = AUCHAN_CART_BENCHMARK.filter(b => {
+          if (q && !stripAccents(`${b.fam} ${b.auchanLabel} ${b.note}`).toLowerCase().includes(q)) return false;
+          if (benchFilter !== 'all' && b.verdict !== benchFilter) return false;
+          return true;
+        });
+
+        document.getElementById('auchan-bench-body').innerHTML = rows.map(b => {
+          const comp = compByFam[b.fam];
+          const liveLast = comp && comp.best ? `${comp.best.display} (${comp.best.storeName})` : `${b.refPrice} (${b.refStore})`;
+          const pct = (b.refVal > 0 && b.cartVal > 0) ? Math.round(((b.refVal - b.cartVal) / b.refVal) * 100) : 0;
+          let verdictHtml = '';
+          if (b.verdict === 'win') {
+            verdictHtml = `<span class="badge badge-sage">✅ Prendre à Auchan${pct > 0 ? ` (−${pct} %)` : ''}</span>`;
+          } else if (b.verdict === 'keep') {
+            verdictHtml = `<span class="badge badge-ochre">🏠 Garder ${b.refStore}</span>`;
+          } else {
+            verdictHtml = `<span class="badge badge-neutral">${b.avail} Drive</span>`;
+          }
+          const searchUrl = `https://www.auchan.fr/recherche?text=${encodeURIComponent(b.fam)}`;
+          return `<tr>
+            <td><strong>${b.fam}</strong><div style="font-size:11.5px;color:var(--ink-muted);">Acheté ${b.freq}× dans votre historique</div></td>
+            <td><span class="num">${liveLast}</span></td>
+            <td>${b.auchanLabel}<div style="font-size:11px;color:var(--ink-muted);">${b.note}</div></td>
+            <td><strong class="num">${b.cartPrice}</strong><div><span class="badge badge-blue" style="margin-top:3px;">${b.badge}</span></div></td>
+            <td>${verdictHtml}<div style="margin-top:4px;"><a href="${searchUrl}" target="_blank" rel="noopener" class="text-link-btn" style="font-size:11.5px;">🔎 Vérifier ↗</a></div></td>
+          </tr>`;
+        }).join('') || `<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--ink-muted);">Aucun article ne correspond à ce filtre.</td></tr>`;
+      }
+
+      document.querySelectorAll('#auchan-bench-chips .filter-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          benchFilter = chip.dataset.bfilter;
+          document.querySelectorAll('#auchan-bench-chips .filter-chip').forEach(c => c.classList.toggle('is-active', c === chip));
+          refreshAll();
+        });
+      });
 
       function renderPricesTab(comparisons) {
         // Build Attack Plan per store dynamically from winning items
@@ -2085,6 +2209,7 @@ function doPost(e) {
         updateHeader(items, comparisons);
         renderPricesTab(comparisons);
         renderAuchanPromos(comparisons);
+        renderAuchanBenchmark(items, comparisons);
         updateSimulator();
         renderRecurrence(items, comparisons);
         renderMeals(comparisons);
