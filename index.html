@@ -488,6 +488,39 @@
           <div class="attack-grid" id="attack-plan-grid"></div>
         </div>
 
+        <div class="card" style="margin-bottom:18px;" id="auchan-promos-card">
+          <div class="section-header">
+            <div>
+              <h3 class="section-title">🏷️ Promos Auchan Drive Mont-Saint-Martin &amp; suggestions d'achat liées</h3>
+              <div class="section-meta" id="auchan-promos-meta">Offres actives relevées sur auchan.fr/boutique/promos (06/12/2026) croisées avec vos habitudes</div>
+            </div>
+            <a href="https://www.auchan.fr/boutique/promos" target="_blank" rel="noopener" class="btn-secondary" style="text-decoration:none;">Ouvrir Promos Auchan ↗</a>
+          </div>
+          <div class="toolbar">
+            <input type="search" class="search-input" id="auchan-search" placeholder="Chercher une promo Auchan (ex : Lindt, Lactel, Contrex, Huile, Lessive, Chou, Oranges…)">
+            <div class="chips-row" id="auchan-filter-chips">
+              <button type="button" class="filter-chip is-active" data-afilter="all">Toutes les offres</button>
+              <button type="button" class="filter-chip" data-afilter="exact">Vos produits exacts</button>
+              <button type="button" class="filter-chip" data-afilter="suggestion">Alternatives liées</button>
+              <button type="button" class="filter-chip" data-afilter="big">Gros gains / Lots</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Offre Auchan Drive (Mont-St-Martin)</th>
+                  <th>Lien avec vos achats</th>
+                  <th>Prix Auchan (net promo)</th>
+                  <th>Votre dernier prix</th>
+                  <th>Avantage / Action</th>
+                </tr>
+              </thead>
+              <tbody id="auchan-promos-body"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="card">
           <div class="section-header">
             <div>
@@ -999,6 +1032,38 @@ function doPost(e) {
         "Pain noisettes-raisins / graines": "Pilier Colruyt à 2,99 € — excellent rapport qualité/prix à garder tel quel."
       };
 
+      const AUCHAN_PROMOS = [
+        { fam: "Chocolat Lindt Excellence 85%", altFams: ["Chocolat"], kind: "exact", title: "LINDT Excellence Noir 85% (100g)", badge: "3 achetés = 2 payés", promoDisplay: "2,64 € / tabl.", netDisplay: "1,76 € (17,60 €/kg)", netVal: 17.60, unit: "€/kg", note: "Imbattable vs Belgique (4,27–5,69 €) et Super U (2,70 €)", q: "Lindt Excellence 85" },
+        { fam: "Lait 1/2 écrémé 6x1L", altFams: ["Lait Dilea sans lactose"], kind: "exact", title: "LACTEL Lait demi-écrémé vit. D (10x1L)", badge: "Prix Choc", promoDisplay: "9,99 €", netDisplay: "1,00 €/L", netVal: 1.00, unit: "€/L", note: "Vs 1,44 €/L Colruyt (Campina) et 1,28 €/L Super U", q: "Lactel lait 10x1L" },
+        { fam: "Lait 1/2 écrémé 6x1L", altFams: [], kind: "suggestion", title: "AUCHAN BIO Solidaire Lait 1/2 écrémé (6x1L)", badge: "Prix Choc", promoDisplay: "5,99 €", netDisplay: "1,00 €/L", netVal: 1.00, unit: "€/L", note: "Format 6×1L pratique en bio au tarif du conventionnel", q: "Auchan bio lait demi ecreme 6x1L" },
+        { fam: "Boisson végétale Alpro", altFams: ["Lait amande choco 1L"], kind: "suggestion", title: "AUCHAN Boisson amande sans sucres (1L)", badge: "50 % Waaoh sur le 2ème", promoDisplay: "1,48 €", netDisplay: "1,11 €/L net", netVal: 1.11, unit: "€/L", note: "−55 % à −72 % vs Alpro Delhaize (3,95 €) / Colruyt (2,45 €)", q: "Auchan boisson amande sans sucres" },
+        { fam: "Yaourt Activia Nature", altFams: ["Activia / Danone fraises"], kind: "exact", title: "ACTIVIA Bifidus fraise (4x125g)", badge: "−50 % sur le 2ème", promoDisplay: "1,59 €", netDisplay: "2,39 €/kg net", netVal: 2.39, unit: "€/kg", note: "Note : Activia Nature 16x125g à 4,95 € (2,48 €/kg, « Bientôt dispo »)", q: "Activia" },
+        { fam: "Actimel Multifruits", altFams: [], kind: "exact", title: "ACTIMEL Nature (14x100g)", badge: "−30 % Anti-gaspi", promoDisplay: "3,54 € (au lieu de 5,06 €)", netDisplay: "2,53 €/kg", netVal: 2.53, unit: "€/kg", note: "Moins cher que Colruyt (4,03 €) et AD Delhaize (5,19 €)", q: "Actimel" },
+        { fam: "Skyr / Yaourt protéiné", altFams: ["Yaourt brassé nature 8x125g"], kind: "exact", title: "DANONE Skyr nature 0% MG (8x100g)", badge: "−50 % sur le 2ème", promoDisplay: "3,37 €", netDisplay: "3,16 €/kg net", netVal: 3.16, unit: "€/kg", note: "Excellent substitut protéiné vs Delhaize", q: "Danone Skyr nature" },
+        { fam: "Eau Spa Reine", altFams: ["Eau Contrex 6x1,5L", "Eau Cristaline"], kind: "suggestion", title: "CRISTALINE Eau de source plate (bidon 5L)", badge: "−50 % sur le 2ème", promoDisplay: "0,85 €", netDisplay: "0,13 €/L net", netVal: 0.13, unit: "€/L", note: "−85 % vs Spa Reine Eco Pack 5L Colruyt (0,84 €/L). Contrex 6x1,5L à 3,23 €.", q: "Cristaline 5L" },
+        { fam: "Eau Spa Intense", altFams: ["Eau San Pellegrino 1L"], kind: "suggestion", title: "QUÉZAC Eau pétillante (6x1,15L)", badge: "−68 % sur le 2ème", promoDisplay: "3,20 €", netDisplay: "0,31 €/L net", netVal: 0.31, unit: "€/L", note: "−70 % vs Spa Intense Colruyt (1,04 €/L)", q: "Quezac 6x1.15L" },
+        { fam: "Beurre Carlsbourg 250g", altFams: ["Beurre"], kind: "suggestion", title: "AUCHAN Beurre demi-sel / doux (250g)", badge: "10 % Waaoh", promoDisplay: "2,35 € – 2,52 €", netDisplay: "2,12 € – 2,27 € net", netVal: 8.48, unit: "€/kg", note: "−45 % vs Beurre Carlsbourg Colruyt/Delhaize (3,85–4,25 €)", q: "Auchan beurre 250g" },
+        { fam: "Emmental râpé", altFams: [], kind: "suggestion", title: "ENTREMONT Emmental tendre bloc (250g)", badge: "−60 % sur le 2ème", promoDisplay: "2,99 €", netDisplay: "8,37 €/kg net", netVal: 8.37, unit: "€/kg", note: "Vs 14,60 €/kg Emmental light Colruyt (+ râpé Auchan 3x70g à 1,80 € net)", q: "Entremont Emmental" },
+        { fam: "Camembert", altFams: [], kind: "suggestion", title: "AUCHAN Camembert (250g)", badge: "10 % Waaoh", promoDisplay: "1,58 €", netDisplay: "1,42 € net (5,69 €/kg)", netVal: 5.69, unit: "€/kg", note: "−55 % vs Président Colruyt (3,25–3,35 €)", q: "Auchan camembert 250g" },
+        { fam: "Roquefort", altFams: [], kind: "exact", title: "AUCHAN Roquefort AOP (150g)", badge: "10 % Waaoh", promoDisplay: "2,29 €", netDisplay: "2,06 € net (13,74 €/kg)", netVal: 13.74, unit: "€/kg", note: "Moins cher que Colruyt (15,90 €/kg)", q: "Auchan roquefort" },
+        { fam: "Comté", altFams: [], kind: "suggestion", title: "MON FROMAGER Comté Fort des Rousses 24 mois", badge: "Prix Choc + 10 % Jour W!", promoDisplay: "5,76 € (240g)", netDisplay: "21,59 €/kg net", netVal: 21.59, unit: "€/kg", note: "Vs Juraflore Comté 15 mois 200g Colruyt à 5,81 € (29,05 €/kg)", q: "Comte Fort des Rousses" },
+        { fam: "Passata / Tomates passées", altFams: ["Sauce / Pâtes Barilla", "Tomates concassées"], kind: "suggestion", title: "PANZANI Tomacouli purée tomates nature (500g)", badge: "−50 % sur le 2ème", promoDisplay: "1,03 €", netDisplay: "0,77 € (1,55 €/kg)", netVal: 1.55, unit: "€/kg", note: "−45 % vs Passata Cactus (2,84 €/kg)", q: "Panzani Tomacouli 500g" },
+        { fam: "Pâtes Casarecce", altFams: ["Pâtes Spaghetti / Capellini"], kind: "exact", title: "RUMMO Pâtes Casarecce / Spaghetti (500g)", badge: "30 % Waaoh", promoDisplay: "1,85 €", netDisplay: "1,30 € net (2,59 €/kg)", netVal: 2.59, unit: "€/kg", note: "−47 % vs Garofalo Casarecce Colruyt (2,45 €) ; Penne Auchan dès 0,60 € net", q: "Rummo pates 500g" },
+        { fam: "Huile d'olive", altFams: ["Huile d'olive spray"], kind: "exact", title: "AUCHAN Huile d'olive vierge extra Espagne (1L)", badge: "10 % Waaoh", promoDisplay: "8,15 €", netDisplay: "7,34 €/L net", netVal: 7.34, unit: "€/L", note: "−18 % vs Boni Colruyt (8,99 €/L)", q: "Auchan huile olive vierge extra 1L" },
+        { fam: "Café moulu / grains 1kg", altFams: ["Café Nescafé Gold", "Café décaféiné"], kind: "suggestion", title: "AUCHAN Café moulu Tradition intensité 8 (250g)", badge: "3 achetés = 2 payés", promoDisplay: "2,59 €", netDisplay: "1,73 € (6,91 €/kg)", netVal: 6.91, unit: "€/kg", note: "−62 % vs café moulu Super U (4,53 €/250g) ; grains Tradition 1kg à 9,82 € net", q: "Auchan cafe moulu" },
+        { fam: "Chou blanc 300g", altFams: [], kind: "exact", title: "Chou blanc France (1 pièce entière)", badge: "10 % Jour W!", promoDisplay: "1,99 €", netDisplay: "1,79 €/pièce net", netVal: 1.79, unit: "€/u", note: "Chou entier (~1 kg) pour moins cher que 300g râpé Colruyt (1,99 €)", q: "Chou blanc" },
+        { fam: "Carottes", altFams: [], kind: "exact", title: "Carottes France (filet 1kg)", badge: "10 % Jour W!", promoDisplay: "1,25 €", netDisplay: "1,13 €/kg net", netVal: 1.13, unit: "€/kg", note: "−58 % vs Colruyt carottes fines (2,68 €/kg le 03/12)", q: "Carottes 1kg" },
+        { fam: "Oranges", altFams: [], kind: "exact", title: "Oranges à jus Cultivons le Bon (3kg)", badge: "10 % Jour W!", promoDisplay: "4,99 €", netDisplay: "1,50 €/kg net", netVal: 1.50, unit: "€/kg", note: "−53 % vs oranges Papillon Colruyt (3,19 €/kg le 03/12)", q: "Oranges 3kg" },
+        { fam: "Kiwis", altFams: [], kind: "exact", title: "Kiwi jaune France (pièce) / Bio verts (6 pcs)", badge: "−0,40 € au 4ème / 10 % W!", promoDisplay: "0,85 €/pce · 3,99 €/6", netDisplay: "0,75 €/jaune · 0,60 €/vert", netVal: 0.60, unit: "€/u", note: "Vs Zespri Sungold Colruyt (0,82 €/pièce le 03/12)", q: "Kiwi" },
+        { fam: "Mangues", altFams: [], kind: "exact", title: "Mangue Brésil (1 pièce)", badge: "10 % Jour W!", promoDisplay: "1,79 €", netDisplay: "1,61 €/pièce net", netVal: 1.61, unit: "€/u", note: "Moins cher que Delhaize (1,75–1,99 €), vs Colruyt (1,00 €)", q: "Mangue" },
+        { fam: "Pommes", altFams: [], kind: "exact", title: "Pommes Bicolores / Jaunes (2kg)", badge: "10 % Jour W!", promoDisplay: "2,99 €", netDisplay: "1,35 €/kg net", netVal: 1.35, unit: "€/kg", note: "−41 % vs Boskoop / Jonagored Colruyt (2,29–2,39 €/kg)", q: "Pommes 2kg" },
+        { fam: "Concombre", altFams: [], kind: "exact", title: "Concombre Espagne (1 pièce)", badge: "10 % Jour W!", promoDisplay: "0,99 €", netDisplay: "0,89 €/pièce net", netVal: 0.89, unit: "€/u", note: "Proche du tarif Cactus/Colruyt", q: "Concombre" },
+        { fam: "Papier toilette", altFams: ["Papier toilette Renova x48"], kind: "suggestion", title: "AUCHAN Papier toilette ultra doux 3 ép. (6 rlx)", badge: "10 % Waaoh", promoDisplay: "2,55 €", netDisplay: "2,30 € (0,38 €/rlx)", netVal: 0.38, unit: "€/u", note: "Alerte : Lotus 32 rlx présent dans la boutique Promos Auchan", q: "Papier toilette" },
+        { fam: "Tablettes lave-vaisselle Finish", altFams: ["Tablettes / Sel lave-vaisselle", "Tablettes lave-vaisselle"], kind: "suggestion", title: "AUCHAN Power Tablettes lave-vaisselle (x30)", badge: "10 % Waaoh", promoDisplay: "4,28 €", netDisplay: "3,85 € (0,13 €/past.)", netVal: 0.13, unit: "€/u", note: "−54 % vs Finish Super U (8,53 €/30 = 0,28 €/pastille)", q: "Tablettes lave vaisselle" },
+        { fam: "Lessive liquide", altFams: ["Lessive liquide Le Chat"], kind: "exact", title: "MIR Lessive liquide (1,4L / 28 lav.)", badge: "−70 % sur le 2ème", promoDisplay: "6,45 €", netDisplay: "4,19 € (2,99 €/L)", netVal: 2.99, unit: "€/L", note: "Alternative : Auchan Savon de Marseille 3L (60 lav.) à 5,09 € net (1,70 €/L)", q: "Mir lessive liquide" },
+        { fam: "Adoucissant linge", altFams: ["Soupline lingettes", "Lingettes sèche-linge"], kind: "exact", title: "AUCHAN Adoucissant concentré 60 lav. (1,5L)", badge: "10 % Waaoh", promoDisplay: "4,19 €", netDisplay: "3,77 € net (2,51 €/L)", netVal: 2.51, unit: "€/L", note: "Vs Cactus 4,45–4,65 €/1L (hors promo Lenor −80 %)", q: "Auchan adoucissant" }
+      ];
+
       const RECIPES = [
         { id: "wok-dinde-chou-gingembre", title: "Wok express émincé de dinde, chou blanc, poivron & gingembre", seasons: ["hiver","automne","printemps","ete"], tags: ["habitudes","rapide","petit_budget"], prepMinutes: 18, summary: "Directement inspiré de vos achats n°1 (dinde, chou blanc, poivron, gingembre bio).", steps: ["Émincez le chou blanc et le poivron, râpez le gingembre.","Saisissez la dinde 4 min dans l'huile d'olive avec le gingembre.","Ajoutez chou et poivron 6 min, déglacez sauce soja et servez avec du riz."], ingredients: [{ name: "Dinde (émincé / rôti / escalope)", label: "Émincé de dinde", qtyPerPerson: 140, unit: "g", aisle: "Viandes & Poissons", defStore: "Colruyt Virton" },{ name: "Chou blanc 300g", label: "Chou blanc", qtyPerPerson: 120, unit: "g", aisle: "Fruits & Légumes", defStore: "Colruyt Virton" },{ name: "Poivrons (rouges / jaunes)", label: "Poivron rouge", qtyPerPerson: 0.5, unit: "pièce", aisle: "Fruits & Légumes", defStore: "Colruyt Virton" },{ name: "Gingembre bio", label: "Gingembre frais", qtyPerPerson: 8, unit: "g", aisle: "Fruits & Légumes", defStore: "AD Delhaize Virton" }] },
         { id: "cabillaud-fondue-poireaux", title: "Dos de cabillaud sur fondue de poireaux à la crème & pommes de terre", seasons: ["hiver","automne","printemps"], tags: ["habitudes"], prepMinutes: 25, summary: "Valorise le dos de cabillaud avec les blancs de poireaux 1 kg et crème culinaire.", steps: ["Cuisez les pommes de terre 15 min.","Faites fondre les poireaux 10 min au beurre, ajoutez la crème.","Posez le cabillaud 7 min à couvert avec un trait de citron."], ingredients: [{ name: "Dos / Filet de cabillaud", label: "Dos de cabillaud", qtyPerPerson: 150, unit: "g", aisle: "Viandes & Poissons", defStore: "AD Delhaize Virton" },{ name: "Blancs de poireaux", label: "Blancs de poireaux", qtyPerPerson: 180, unit: "g", aisle: "Fruits & Légumes", defStore: "Colruyt Virton" },{ name: "Pommes de terre", label: "Pommes de terre", qtyPerPerson: 200, unit: "g", aisle: "Fruits & Légumes", defStore: "Colruyt Virton" },{ name: "Crème culinaire / fraîche", label: "Crème culinaire 20%", qtyPerPerson: 50, unit: "ml", aisle: "Crèmerie & Œufs", defStore: "Colruyt Virton" }] },
@@ -1373,8 +1438,76 @@ function doPost(e) {
         document.querySelector('.nav-tab[data-tab="meals"]').click();
       });
 
-      // TAB 1: DYNAMIC PRICE STRATEGY
+      // TAB 1: DYNAMIC PRICE STRATEGY + AUCHAN PROMOS
       let priceFilter = 'all';
+      let auchanFilter = 'all';
+
+      function findPromosForFamily(fam) {
+        return AUCHAN_PROMOS.filter(ap => ap.fam === fam || (ap.altFams && ap.altFams.includes(fam)));
+      }
+
+      function renderAuchanPromos(comparisons) {
+        const compByFam = {};
+        comparisons.forEach(c => { compByFam[c.fam] = c; });
+        const q = stripAccents(document.getElementById('auchan-search').value || document.getElementById('price-search').value || '').toLowerCase().trim();
+
+        const enriched = AUCHAN_PROMOS.map(ap => {
+          const allFams = [ap.fam].concat(ap.altFams || []);
+          let refComp = null;
+          for (const fm of allFams) {
+            if (compByFam[fm]) { refComp = compByFam[fm]; break; }
+          }
+          let refText = '—';
+          let gainHtml = `<span class="badge badge-blue">${ap.badge}</span>`;
+          let isBig = ap.badge.includes('50') || ap.badge.includes('60') || ap.badge.includes('68') || ap.badge.includes('70') || ap.badge.includes('3 achetés') || ap.badge.includes('30 %');
+
+          if (refComp && refComp.best) {
+            const refItem = refComp.best;
+            refText = `<span class="num">${refItem.display}</span><div style="font-size:11px;color:var(--ink-muted);">${refItem.storeName} (${refItem.date})</div>`;
+            const refUnit = refComp.comparable && refComp.storesMap[refItem.sg] ? refComp.storesMap[refItem.sg].up.unit : '';
+            if (refUnit === ap.unit && refItem.val > 0) {
+              const pct = Math.round(((refItem.val - ap.netVal) / refItem.val) * 100);
+              if (pct >= 25) isBig = true;
+              if (pct > 0) {
+                gainHtml = `<strong style="color:var(--sage-hover);">−${pct} % vs votre meilleur prix</strong>`;
+              } else if (pct === 0) {
+                gainHtml = `<span class="badge badge-sage">Au même niveau</span>`;
+              } else {
+                gainHtml = `<span style="color:var(--ink-muted);font-size:12px;">+${Math.abs(pct)} % vs ${refItem.storeName}</span>`;
+              }
+            }
+          }
+          return { ap, refText, gainHtml, isBig };
+        }).filter(({ ap, isBig }) => {
+          if (q && !stripAccents(`${ap.title} ${ap.fam} ${ap.note} ${ap.badge}`).toLowerCase().includes(q)) return false;
+          if (auchanFilter === 'exact' && ap.kind !== 'exact') return false;
+          if (auchanFilter === 'suggestion' && ap.kind !== 'suggestion') return false;
+          if (auchanFilter === 'big' && !isBig) return false;
+          return true;
+        });
+
+        document.getElementById('auchan-promos-meta').textContent = `${enriched.length} offres Auchan Drive Mont-Saint-Martin affichées (relevé du 06/12/2026)`;
+        document.getElementById('auchan-promos-body').innerHTML = enriched.map(({ ap, refText, gainHtml }) => {
+          const searchUrl = `https://www.auchan.fr/recherche?text=${encodeURIComponent(ap.q || ap.title)}`;
+          const kindBadge = ap.kind === 'exact'
+            ? `<span class="badge badge-sage">Produit habituel</span>`
+            : `<span class="badge badge-ochre">Alternative liée</span>`;
+          return `<tr>
+            <td>
+              <strong>${ap.title}</strong>
+              <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <span class="badge badge-terracotta">${ap.badge}</span>
+                <span style="font-size:11.5px;color:var(--ink-muted);">${ap.note}</span>
+              </div>
+            </td>
+            <td>${kindBadge}<div style="font-size:11.5px;color:var(--ink-muted);margin-top:3px;">${ap.fam}</div></td>
+            <td><strong class="num" style="color:var(--sage-hover);">${ap.netDisplay}</strong><div style="font-size:11px;color:var(--ink-muted);">Affiché : ${ap.promoDisplay}</div></td>
+            <td>${refText}</td>
+            <td>${gainHtml}<div style="margin-top:5px;"><a href="${searchUrl}" target="_blank" rel="noopener" class="text-link-btn" style="font-size:12px;">🔎 Voir sur Auchan ↗</a></div></td>
+          </tr>`;
+        }).join('') || `<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--ink-muted);">Aucune promo Auchan ne correspond à ce filtre.</td></tr>`;
+      }
+
       function renderPricesTab(comparisons) {
         // Build Attack Plan per store dynamically from winning items
         const buckets = { fr: [], colruyt: [], cactus: [], delhaize: [] };
@@ -1419,8 +1552,12 @@ function doPost(e) {
         document.getElementById('price-matrix-body').innerHTML = filtered.map(c => {
           const bCls = c.best.sg === 'fr' ? 'badge-blue' : (c.best.sg === 'cactus' ? 'badge-ochre' : (c.best.sg === 'colruyt' ? 'badge-sage' : 'badge-neutral'));
           const gapHtml = c.storeCount >= 2 ? `<strong style="color:var(--sage-hover);">−${c.gapPct} %</strong>` : `<span style="color:var(--ink-muted);">1 enseigne</span>`;
+          const promos = findPromosForFamily(c.fam);
+          const promoPill = promos.length
+            ? `<div style="margin-top:4px;"><a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(promos[0].q)}" target="_blank" rel="noopener" class="badge badge-terracotta" style="text-decoration:none;">🏷️ Auchan : ${promos[0].netDisplay} (${promos[0].badge})</a></div>`
+            : `<div style="margin-top:3px;"><a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(c.fam)}" target="_blank" rel="noopener" style="font-size:11px;color:var(--ink-muted);text-decoration:none;">🔎 Vérifier sur Auchan ↗</a></div>`;
           return `<tr>
-            <td><strong>${c.fam}</strong></td>
+            <td><strong>${c.fam}</strong>${promoPill}</td>
             <td>${cell(c.storesMap.fr)}</td>
             <td>${cell(c.storesMap.colruyt)}</td>
             <td>${cell(c.storesMap.cactus)}</td>
@@ -1432,6 +1569,14 @@ function doPost(e) {
       }
 
       document.getElementById('price-search').addEventListener('input', () => refreshAll());
+      document.getElementById('auchan-search').addEventListener('input', () => refreshAll());
+      document.querySelectorAll('#auchan-filter-chips .filter-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          auchanFilter = chip.dataset.afilter;
+          document.querySelectorAll('#auchan-filter-chips .filter-chip').forEach(c => c.classList.toggle('is-active', c === chip));
+          refreshAll();
+        });
+      });
       document.querySelectorAll('#price-filter-chips .filter-chip').forEach(chip => {
         chip.addEventListener('click', () => {
           priceFilter = chip.dataset.pfilter;
@@ -1535,7 +1680,11 @@ function doPost(e) {
 
         document.getElementById('rec-table-body').innerHTML = ranked.map(([fam, v], i) => {
           const bestSt = bestStoreForFamily(fam, v.latest.s, comparisons);
-          const tip = FAMILY_ADVICE[fam] || `Acheter au meilleur prix récent chez ${bestSt}.`;
+          const baseTip = FAMILY_ADVICE[fam] || `Acheter au meilleur prix récent chez ${bestSt}.`;
+          const promos = findPromosForFamily(fam);
+          const promoHtml = promos.length
+            ? `<div style="margin-top:4px;"><a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(promos[0].q)}" target="_blank" rel="noopener" style="color:var(--terracotta);font-weight:600;text-decoration:none;">🏷️ Promo Auchan : ${promos[0].title} à ${promos[0].netDisplay} (${promos[0].badge}) ↗</a></div>`
+            : '';
           return `<tr>
             <td class="num"><strong>${i + 1}</strong></td>
             <td><strong>${fam}</strong></td>
@@ -1544,7 +1693,7 @@ function doPost(e) {
             <td class="num">${fmtEuro(v.total)}</td>
             <td class="num"><strong>${v.latest.up.display}</strong> <span style="font-size:11px;color:var(--ink-muted);">(${v.latest.d})</span></td>
             <td><span class="badge badge-sage">${bestSt}</span></td>
-            <td style="font-size:12.5px;">${tip}</td>
+            <td style="font-size:12.5px;">${baseTip}${promoHtml}</td>
           </tr>`;
         }).join('');
       }
@@ -1632,7 +1781,7 @@ function doPost(e) {
           r.ingredients.forEach(ing => {
             const k = `${ing.label}|${ing.unit}`;
             const liveStore = bestStoreForFamily(ing.name, ing.defStore, comparisons);
-            if (!agg[k]) agg[k] = { key: k, name: ing.label, qty: 0, unit: ing.unit, aisle: ing.aisle, store: liveStore };
+            if (!agg[k]) agg[k] = { key: k, fam: ing.name, name: ing.label, qty: 0, unit: ing.unit, aisle: ing.aisle, store: liveStore };
             agg[k].qty += ing.qtyPerPerson * mealState.people;
           });
         });
@@ -1640,7 +1789,7 @@ function doPost(e) {
           RECURRING_STAPLES.forEach(st => {
             const k = `staple|${st.label}`;
             const liveStore = bestStoreForFamily(st.fam, st.defStore, comparisons);
-            agg[k] = { key: k, name: `${st.label} (récurrent)`, qty: st.qty, unit: st.unit, aisle: st.aisle, store: liveStore };
+            agg[k] = { key: k, fam: st.fam, name: `${st.label} (récurrent)`, qty: st.qty, unit: st.unit, aisle: st.aisle, store: liveStore };
           });
         }
 
@@ -1670,10 +1819,14 @@ function doPost(e) {
           const hCls = (gName.includes('Super U') || gName.includes('Auchan')) ? 'is-fr' : (gName.includes('Cactus') ? 'is-lu' : '');
           const rows = items.map(it => {
             const isC = checkedSet.has(it.key);
+            const promos = it.fam ? findPromosForFamily(it.fam) : [];
+            const pTag = promos.length
+              ? `<div class="no-print" style="font-size:11px;color:var(--terracotta);margin-top:2px;"><a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(promos[0].q)}" target="_blank" rel="noopener" style="color:var(--terracotta);text-decoration:none;">🏷️ Auchan : ${promos[0].netDisplay} (${promos[0].badge}) ↗</a></div>`
+              : '';
             return `<li class="grocery-item ${isC ? 'is-checked' : ''}">
               <label class="grocery-label">
                 <input type="checkbox" class="grocery-checkbox" data-ikey="${it.key}" ${isC ? 'checked' : ''}>
-                <span class="grocery-name">${it.name}</span>
+                <span class="grocery-name">${it.name}${pTag}</span>
                 <span class="grocery-qty">${formatQty(it.qty, it.unit)}</span>
               </label>
             </li>`;
@@ -1931,6 +2084,7 @@ function doPost(e) {
         const comparisons = buildLivePriceEngine(items);
         updateHeader(items, comparisons);
         renderPricesTab(comparisons);
+        renderAuchanPromos(comparisons);
         updateSimulator();
         renderRecurrence(items, comparisons);
         renderMeals(comparisons);
