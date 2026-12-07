@@ -423,6 +423,64 @@
       .grocery-checkbox { display: none !important; }
       .grocery-label::before { content: "☐ "; font-size: 11pt; }
       .grocery-item.is-checked .grocery-label::before { content: "☑ "; }
+      body.printing-favorites #tab-meals { display: none !important; }
+      body.printing-favorites #tab-favorites { display: block !important; }
+      body.printing-favorites #tab-favorites .agent-banner,
+      body.printing-favorites #tab-favorites .fav-library-col,
+      body.printing-favorites #tab-favorites .no-print { display: none !important; }
+      body.printing-favorites #tab-favorites .fav-layout { display: block !important; }
+      body.printing-favorites #tab-favorites .shopping-panel { position: static !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+    }
+
+    /* Favorites & Smart List Tab */
+    .fav-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(350px, 1fr); gap: 22px; align-items: start; }
+    @media (max-width: 1020px) { .fav-layout { grid-template-columns: 1fr; } }
+    .fav-card-list { display: flex; flex-direction: column; gap: 11px; }
+    .fav-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 13px 15px; box-shadow: var(--shadow-sm); transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .fav-item.is-selected { border-color: var(--sage); background: linear-gradient(180deg, #F4F9F5 0%, var(--surface) 100%); }
+    .fav-item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .fav-item-title-wrap { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; }
+    .fav-pick-btn {
+      flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px;
+      border: 1.5px solid var(--border-strong); background: var(--bg); color: var(--ink-muted);
+      font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .fav-item.is-selected .fav-pick-btn { background: var(--sage); border-color: var(--sage); color: #fff; }
+    .fav-item-name { margin: 0; font-family: var(--font-serif); font-size: 16px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+    .fav-item-note { font-size: 12.5px; color: var(--ink-muted); margin-top: 2px; }
+    .fav-prices-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; align-items: center; }
+    .fav-item-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+    .fav-qty-mini {
+      display: inline-flex; align-items: center; gap: 4px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 999px; padding: 2px 6px; font-size: 12.5px; font-weight: 600;
+    }
+    .fav-qty-mini button {
+      width: 22px; height: 22px; border-radius: 50%; border: none; background: var(--surface);
+      color: var(--ink); font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .fav-qty-mini button:hover { background: var(--sage); color: #fff; }
+    .fav-form-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 14px 16px; margin-bottom: 14px;
+    }
+    .fav-form-box[hidden] { display: none; }
+    .star-mini-btn {
+      background: none; border: 1px solid var(--border); border-radius: 999px;
+      padding: 2px 7px; font-size: 12px; color: var(--ink-muted); margin-right: 6px;
+    }
+    .star-mini-btn.is-fav { background: var(--ochre-soft); border-color: var(--ochre-border); color: #7C5210; font-weight: 700; }
+    .agent-prompt-card {
+      margin-top: 14px; padding: 13px 14px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--blue-soft) 0%, #F7FAFC 100%);
+      border: 1px solid var(--blue-border);
+    }
+    .agent-prompt-preview {
+      margin-top: 8px; padding: 9px 11px; border-radius: var(--radius-sm);
+      background: var(--surface); border: 1px solid var(--blue-border);
+      font-size: 12px; line-height: 1.45; color: var(--ink); max-height: 170px; overflow-y: auto; white-space: pre-wrap;
     }
   </style>
 </head>
@@ -450,6 +508,9 @@
       <nav class="nav-tabs" role="tablist" aria-label="Modules de l'application">
         <button type="button" class="nav-tab is-active" role="tab" aria-selected="true" data-tab="prices">
           🧭 Stratège Prix <span class="tab-badge" id="tab-badge-comp">Live</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="favorites">
+          ⭐ Favoris &amp; Liste <span class="tab-badge" id="tab-badge-fav">0</span>
         </button>
         <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="recurrence">
           📊 Récurrence &amp; Approche <span class="tab-badge">Top achats</span>
@@ -660,6 +721,151 @@
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- TAB FAVORIS & MA LISTE INTELLIGENTE -->
+      <section id="tab-favorites" class="tab-panel" role="tabpanel" hidden>
+        <div class="agent-banner is-sage">
+          <div>
+            <div class="agent-tag">⭐ Module Favoris &amp; Conseiller d'Achat</div>
+            <h2 class="agent-heading">Mes produits favoris recherchés &amp; Ma liste de courses</h2>
+            <p class="agent-desc">Cochez à gauche vos produits recherchés (ou ajoutez-en de nouveaux), ajustez les quantités, puis consultez immédiatement <strong>où les acheter au meilleur prix</strong> selon vos tickets et promos — ou copiez votre liste en 1 clic pour me demander un conseil en direct.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-sage" id="fav-toggle-form-btn">➕ Ajouter un favori</button>
+            <button type="button" class="btn-primary" id="fav-top-copy-btn">🤖 Copier ma liste pour l'Agent</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="fav-kpis"></div>
+
+        <div class="fav-layout">
+          <!-- Colonne gauche : Bibliothèque de favoris -->
+          <div class="fav-library-col">
+            <div class="card">
+              <div class="section-header">
+                <div>
+                  <h3 class="section-title">⭐ Mes produits favoris recherchés</h3>
+                  <div class="section-meta" id="fav-library-meta">Cliquez sur + / ✓ pour mettre un produit dans votre liste de courses</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary" id="fav-select-all-btn" style="font-size:12px;">Tout mettre en liste</button>
+                  <button type="button" class="btn-secondary" id="fav-reset-defaults-btn" style="font-size:12px;" title="Restaurer les favoris de base manquants">+ Favoris de base</button>
+                </div>
+              </div>
+
+              <div class="fav-form-box" id="fav-form-box" hidden>
+                <input type="hidden" id="fav-edit-id" value="">
+                <div class="form-grid" style="margin-bottom:10px;">
+                  <div class="field-group">
+                    <label class="field-label" for="fav-in-name">Produit favori recherché</label>
+                    <input type="text" id="fav-in-name" class="text-input" placeholder="Ex : Confiture abricot Céréal -92% sucre">
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="fav-in-cat">Catégorie</label>
+                    <select id="fav-in-cat" class="select-input">
+                      <option value="Crèmerie & Fromages">🧀 Crèmerie &amp; Fromages</option>
+                      <option value="Boissons & Eaux">💧 Boissons &amp; Eaux</option>
+                      <option value="Petit-déjeuner & Épicerie">🥣 Petit-déjeuner &amp; Épicerie</option>
+                      <option value="Droguerie & Entretien">🧼 Droguerie &amp; Entretien</option>
+                      <option value="Frais, Viandes & Légumes">🥗 Frais, Viandes &amp; Légumes</option>
+                      <option value="Autres">📦 Autres</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="fav-in-note">Précision / marque / format</label>
+                    <input type="text" id="fav-in-note" class="text-input" placeholder="Ex : 16 pots, -92% sucre, sans lactose…">
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="fav-in-qty">Quantité par défaut</label>
+                    <input type="text" id="fav-in-qty" class="text-input" value="1" placeholder="Ex : 2 packs, 1 pot, 500g">
+                  </div>
+                </div>
+                <div class="field-group" style="margin-bottom:10px;">
+                  <label class="field-label" for="fav-in-kw">Mots-clés pour retrouver les prix dans vos tickets (séparés par des virgules)</label>
+                  <input type="text" id="fav-in-kw" class="text-input" placeholder="Ex : cereal, abricot, confiture">
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn-sage" id="fav-save-btn">💾 Enregistrer le favori</button>
+                  <button type="button" class="btn-secondary" id="fav-cancel-btn">Annuler</button>
+                </div>
+              </div>
+
+              <div class="toolbar">
+                <input type="search" class="search-input" id="fav-search" placeholder="Chercher un favori (ex : fromage, lait, lessive, lindt, contrex, céréal…)">
+                <div class="chips-row" id="fav-cat-chips">
+                  <button type="button" class="filter-chip is-active" data-fcat="all">Tous</button>
+                  <button type="button" class="filter-chip" data-fcat="selected">Dans ma liste</button>
+                  <button type="button" class="filter-chip" data-fcat="Crèmerie & Fromages">Fromages &amp; Crèmerie</button>
+                  <button type="button" class="filter-chip" data-fcat="Boissons & Eaux">Eaux &amp; Lait</button>
+                  <button type="button" class="filter-chip" data-fcat="Petit-déjeuner & Épicerie">Petit-déj &amp; Choc</button>
+                  <button type="button" class="filter-chip" data-fcat="Droguerie & Entretien">Lessive &amp; Entretien</button>
+                </div>
+              </div>
+
+              <div class="fav-card-list" id="fav-library-list"></div>
+            </div>
+          </div>
+
+          <!-- Colonne droite : Liste de courses active + Conseiller Où acheter + Prompt Agent -->
+          <aside class="shopping-panel" id="fav-shopping-panel">
+            <div class="print-only-header">
+              <h1>Ma liste de courses favorite — Conseillée par magasin</h1>
+              <p id="fav-print-meta" style="margin:0;font-size:10pt;"></p>
+            </div>
+
+            <div class="section-header no-print" style="margin-bottom:8px;">
+              <h3 class="section-title" style="font-size:19px;">🛒 Ma liste de courses</h3>
+              <span class="section-meta" id="fav-list-count-note">0 article</span>
+            </div>
+
+            <div class="no-print" style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+              <input type="text" id="fav-custom-input" class="text-input" style="flex:1;min-width:150px;" placeholder="Ajout rapide libre (ex : Bananes, Poulet…)">
+              <input type="text" id="fav-custom-qty" class="text-input" style="width:76px;" value="1" placeholder="Qté">
+              <button type="button" class="btn-sage" id="fav-custom-add-btn" style="padding:8px 12px;">+</button>
+            </div>
+
+            <div class="no-print" style="margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-muted);">
+                <span>Progression en rayon</span>
+                <span id="fav-list-progress" style="font-weight:600;color:var(--ink);">0 / 0 cochés</span>
+              </div>
+              <div class="progress-bar-track"><div class="progress-bar-fill" id="fav-list-progress-fill"></div></div>
+            </div>
+
+            <div class="no-print" style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;margin-bottom:10px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+              <button type="button" class="filter-chip is-active" id="fav-view-store-btn">🧭 Conseiller par magasin</button>
+              <button type="button" class="filter-chip" id="fav-view-flat-btn">📋 Liste simple</button>
+              <button type="button" class="btn-print" id="fav-print-btn" style="margin-left:auto;">🖨 Imprimer</button>
+            </div>
+
+            <div class="no-print" style="display:flex;gap:8px;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;">
+              <button type="button" class="btn-secondary" id="fav-uncheck-all-btn" style="font-size:12px;">Décocher rayons</button>
+              <button type="button" class="btn-secondary" id="fav-clear-list-btn" style="font-size:12px;">Vider la liste active</button>
+            </div>
+
+            <div class="aisles-container" id="fav-list-container"></div>
+
+            <div class="agent-prompt-card no-print">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <strong style="font-size:13.5px;color:var(--blue);">🤖 Conseiller Agent IA (Promos de la semaine)</strong>
+                <button type="button" class="btn-primary" id="fav-copy-agent-btn" style="padding:7px 12px;font-size:12.5px;">📋 Copier pour l'Agent</button>
+              </div>
+              <div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">
+                Copiez ce résumé et collez-le dans notre discussion pour que l'agent vérifie en direct les promos Auchan Drive / Super U / Colruyt / Cactus et vous dise exactement où acheter chaque article cette semaine.
+              </div>
+              <div class="agent-prompt-preview" id="fav-agent-preview"></div>
+              <div id="fav-copy-feedback"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--blue-border);">
+                <button type="button" class="btn-secondary" id="fav-export-json-btn" style="font-size:11.5px;">⬇ Sauvegarder favoris (.json)</button>
+                <label class="btn-secondary" style="font-size:11.5px;cursor:pointer;">
+                  ⬆ Charger favoris (.json)
+                  <input type="file" id="fav-import-json-input" accept=".json,application/json" style="display:none;">
+                </label>
+              </div>
+            </div>
+          </aside>
         </div>
       </section>
 
@@ -1254,9 +1460,16 @@ function doPost(e) {
         return s.replace(/[^A-Z0-9]/g, '').slice(0, 15);
       }
 
+      function escapeHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
       function autoClassify(name) {
         const s = stripAccents(name).toLowerCase();
         if (s.startsWith('reduction') || s.includes('top promo') || s.includes('top/promo')) return ['Réductions & Promos', 'Réduction / Promo'];
+        if ((s.includes('confiture') && s.includes('abricot')) || s.includes('cereal conf')) return ['Boulangerie & Petit-déjeuner', 'Confiture abricot Céréal (-92% sucre)'];
+        if (s.includes('floc avoi') || s.includes('flocon avo') || s.includes('haferflock')) return ['Boulangerie & Petit-déjeuner', "Flocons d'avoine bio 500g"];
+        if (s.includes('sans lactose') || s.includes('s.lactose') || s.includes('dilea')) return ['Boissons & Eaux', 'Lait sans lactose 1L'];
         const rules = [
           ['activia', ['Crèmerie & Œufs', 'Yaourt Activia Nature']],
           ['actimel', ['Crèmerie & Œufs', 'Actimel Multifruits']],
@@ -1274,6 +1487,9 @@ function doPost(e) {
           ['feta', ['Crèmerie & Œufs', 'Feta 200g']],
           ['kiri', ['Crèmerie & Œufs', 'Fromage Kiri']],
           ['raclet', ['Crèmerie & Œufs', 'Fromage raclette']],
+          ['comte', ['Crèmerie & Œufs', 'Comté']],
+          ['brie', ['Crèmerie & Œufs', 'Brie']],
+          ['st moret', ['Crèmerie & Œufs', 'St Môret']],
           ['creme', ['Crèmerie & Œufs', 'Crème culinaire / fraîche']],
           ['beurre', ['Crèmerie & Œufs', 'Beurre']],
           ['contrex', ['Boissons & Eaux', 'Eau Contrex 6x1,5L']],
@@ -1284,7 +1500,7 @@ function doPost(e) {
           ['jus orange', ['Boissons & Eaux', "Jus d'orange 1L"]],
           ['mm orange', ['Boissons & Eaux', "Jus d'orange 1L"]],
           ['minute maid', ['Boissons & Eaux', 'Jus Minute Maid 1L']],
-          ['dilea', ['Boissons & Eaux', 'Lait Dilea sans lactose']],
+          ['dilea', ['Boissons & Eaux', 'Lait sans lactose 1L']],
           ['lactel', ['Boissons & Eaux', 'Lait 1/2 écrémé 6x1L']],
           ['campina demi', ['Boissons & Eaux', 'Lait 1/2 écrémé 6x1L']],
           ['lait uht', ['Boissons & Eaux', 'Lait 1/2 écrémé 6x1L']],
@@ -1336,11 +1552,19 @@ function doPost(e) {
           ['pignons', ['Épicerie & Condiments', 'Pignons de pin 200g']],
           ['lindt', ['Épicerie Sucrée & Snacks', 'Chocolat Lindt Excellence 85%']],
           ['pap.hyg', ['Droguerie & Hygiène', 'Papier toilette']],
+          ['pap.toil', ['Droguerie & Hygiène', 'Papier toilette']],
           ['papier wc', ['Droguerie & Hygiène', 'Papier toilette']],
+          ['papier toilette', ['Droguerie & Hygiène', 'Papier toilette']],
+          ['renova', ['Droguerie & Hygiène', 'Papier toilette']],
           ['sun caps', ['Droguerie & Hygiène', 'Tablettes lave-vaisselle']],
           ['palmolive', ['Droguerie & Hygiène', 'Savon liquide']],
+          ['savon', ['Droguerie & Hygiène', 'Savon liquide']],
           ['lenor', ['Droguerie & Hygiène', 'Adoucissant linge']],
+          ['adouc', ['Droguerie & Hygiène', 'Adoucissant linge']],
+          ['assoup', ['Droguerie & Hygiène', 'Adoucissant linge']],
+          ['soupline', ['Droguerie & Hygiène', 'Soupline lingettes']],
           ['lessive', ['Droguerie & Hygiène', 'Lessive liquide']],
+          ['less.liq', ['Droguerie & Hygiène', 'Lessive liquide']],
           ['sac', ['Droguerie & Hygiène', 'Sacs poubelle / SDB']]
         ];
         for (const [kw, val] of rules) { if (s.includes(kw)) return val; }
@@ -1706,8 +1930,9 @@ function doPost(e) {
           const promoPill = promos.length
             ? `<div style="margin-top:4px;"><a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(promos[0].q)}" target="_blank" rel="noopener" class="badge badge-terracotta" style="text-decoration:none;">🏷️ Auchan : ${promos[0].netDisplay} (${promos[0].badge})</a></div>`
             : `<div style="margin-top:3px;"><a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(c.fam)}" target="_blank" rel="noopener" style="font-size:11px;color:var(--ink-muted);text-decoration:none;">🔎 Vérifier sur Auchan ↗</a></div>`;
+          const starred = isFavoriteFamily(c.fam);
           return `<tr>
-            <td><strong>${c.fam}</strong>${promoPill}</td>
+            <td><button type="button" class="star-mini-btn ${starred ? 'is-fav' : ''}" data-star-fam="${escapeHtml(c.fam)}" title="${starred ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${starred ? '★' : '☆'}</button><strong>${escapeHtml(c.fam)}</strong>${promoPill}</td>
             <td>${cell(c.storesMap.fr)}</td>
             <td>${cell(c.storesMap.colruyt)}</td>
             <td>${cell(c.storesMap.cactus)}</td>
@@ -1717,6 +1942,12 @@ function doPost(e) {
           </tr>`;
         }).join('') || `<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--ink-muted);">Aucun produit ne correspond à ce filtre.</td></tr>`;
       }
+
+      document.getElementById('price-matrix-body').addEventListener('click', e => {
+        const btn = e.target.closest('[data-star-fam]');
+        if (!btn) return;
+        toggleFavoriteByFamily(btn.dataset.starFam, 'Autres');
+      });
 
       document.getElementById('price-search').addEventListener('input', () => refreshAll());
       document.getElementById('auchan-search').addEventListener('input', () => refreshAll());
@@ -1835,9 +2066,10 @@ function doPost(e) {
           const promoHtml = promos.length
             ? `<div style="margin-top:4px;"><a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(promos[0].q)}" target="_blank" rel="noopener" style="color:var(--terracotta);font-weight:600;text-decoration:none;">🏷️ Promo Auchan : ${promos[0].title} à ${promos[0].netDisplay} (${promos[0].badge}) ↗</a></div>`
             : '';
+          const starred = isFavoriteFamily(fam);
           return `<tr>
             <td class="num"><strong>${i + 1}</strong></td>
-            <td><strong>${fam}</strong></td>
+            <td><button type="button" class="star-mini-btn ${starred ? 'is-fav' : ''}" data-star-fam="${escapeHtml(fam)}" data-star-cat="${escapeHtml(v.cat)}" title="${starred ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${starred ? '★' : '☆'}</button><strong>${escapeHtml(fam)}</strong></td>
             <td><span class="badge badge-neutral">${v.cat}</span></td>
             <td class="num"><strong>${v.count}×</strong></td>
             <td class="num">${fmtEuro(v.total)}</td>
@@ -1847,6 +2079,11 @@ function doPost(e) {
           </tr>`;
         }).join('');
       }
+      document.getElementById('rec-table-body').addEventListener('click', e => {
+        const btn = e.target.closest('[data-star-fam]');
+        if (!btn) return;
+        toggleFavoriteByFamily(btn.dataset.starFam, btn.dataset.starCat || 'Autres');
+      });
       document.getElementById('rec-cat-filter').addEventListener('change', () => refreshAll());
 
       // TAB 3: MA SEMAINE DE REPAS (routed dynamically!)
@@ -2229,6 +2466,743 @@ function doPost(e) {
         URL.revokeObjectURL(url);
       });
 
+      // TAB FAVORIS & CONSEILLER D'ACHAT
+      const STORAGE_FAV = 'mci_favorites_v1';
+      const STORAGE_FAV_LIST = 'mci_fav_list_v1';
+
+      const DEFAULT_FAVORITES = [
+        {
+          id: 'fav-fromages',
+          name: 'Fromages (Comté, Camembert, Roquefort, Mozzarella, St Môret, Emmental)',
+          cat: 'Crèmerie & Fromages',
+          note: 'Plateau (Maredsous, Pié d’Angloys, Brie) & quotidien (St Môret, râpé, Mozzarella)',
+          defaultQty: '1 sélection',
+          matchFams: ['Comté', 'Roquefort', 'Camembert', 'Emmental râpé', 'Mozzarella', 'St Môret', 'Feta 200g', 'Brie', 'Fromage raclette', 'Fromage Maredsous', 'Fromage Brugge', 'Boursin', "Pié d'Angloys", "Pavé d'Affinois", 'Fromage de chèvre Chavroux'],
+          keywords: ['comte', 'roquefort', 'camemb', 'emmental', 'mozzarella', 'st moret', 'maredsous', 'raclet', 'brie', 'boursin', 'fromage'],
+          auchanQ: 'Fromages'
+        },
+        {
+          id: 'fav-lait-sl',
+          name: 'Lait sans lactose (Dilea / Boni / Lactel)',
+          cat: 'Boissons & Eaux',
+          note: 'Brique 1L ou pack 6×1L sans lactose',
+          defaultQty: '1 pack (6x1L)',
+          matchFams: ['Lait sans lactose 1L', 'Lait Dilea sans lactose'],
+          keywords: ['dilea', 'sans lactose', 's.lactose'],
+          auchanQ: 'Lait sans lactose 6x1L'
+        },
+        {
+          id: 'fav-savon',
+          name: 'Savon liquide mains (Palmolive / Sensitive)',
+          cat: 'Droguerie & Entretien',
+          note: 'Flacon pompe ou lot',
+          defaultQty: '2 flacons',
+          matchFams: ['Savon liquide', 'SAVON LIQ.SENSITIVE 250ML'],
+          keywords: ['savon', 'palmolive', 'gel lavant'],
+          auchanQ: 'Savon liquide mains'
+        },
+        {
+          id: 'fav-lessive',
+          name: 'Lessive liquide (Le Chat / Mir / Concentrée)',
+          cat: 'Droguerie & Entretien',
+          note: 'Bidon liquide ou promo 2ème -70%',
+          defaultQty: '1 bidon',
+          matchFams: ['Lessive liquide', 'Lessive liquide Le Chat', 'LESS.LIQ.CONC.FRAICH.U 30LAV.'],
+          keywords: ['lessive', 'less.liq', 'le chat'],
+          auchanQ: 'Lessive liquide'
+        },
+        {
+          id: 'fav-adoucissant',
+          name: 'Adoucissant linge & lingettes sèche-linge',
+          cat: 'Droguerie & Entretien',
+          note: 'Lenor / Soupline lingettes / Écover / Boni 1,5L',
+          defaultQty: '1',
+          matchFams: ['Adoucissant linge', 'Soupline lingettes', 'ADOUC.DCEUR.ANTAN U NAT.750ML', 'ECOVER ADOUCIS.', 'DLL 1L ECO ADOUCIS', 'ASSOUP.CONC.POMMIE.1L/40D'],
+          keywords: ['adouc', 'assoup', 'lenor', 'soupline'],
+          auchanQ: 'Adoucissant linge'
+        },
+        {
+          id: 'fav-papier-wc',
+          name: 'Papier toilette (Lotus / Le Trèfle / Renova)',
+          cat: 'Droguerie & Entretien',
+          note: 'Gros format x12, x32 ou x48 rouleaux',
+          defaultQty: '1 gros pack',
+          matchFams: ['Papier toilette', 'Papier toilette Renova x48', 'PAP.TOIL.LE TREFLE COTON 8=12'],
+          keywords: ['pap.toil', 'pap.hyg', 'papier toilette', 'renova', 'trefle'],
+          auchanQ: 'Papier toilette'
+        },
+        {
+          id: 'fav-lindt-85',
+          name: 'Chocolat Lindt Excellence 85%',
+          cat: 'Petit-déjeuner & Épicerie',
+          note: 'Tablette 100g (guetter les offres 3=2 Auchan)',
+          defaultQty: '3 tablettes',
+          matchFams: ['Chocolat Lindt Excellence 85%'],
+          keywords: ['lindt'],
+          auchanQ: 'Lindt Excellence 85'
+        },
+        {
+          id: 'fav-avoine-bio',
+          name: "Flocons d'avoine bio (500g)",
+          cat: 'Petit-déjeuner & Épicerie',
+          note: 'Sachet 500g bio',
+          defaultQty: '2 sachets',
+          matchFams: ["Flocons d'avoine bio 500g", '500G FLOC AVOI BIO', 'CAR BIO FLOCON AVO'],
+          keywords: ['floc avoi', 'flocon avo', 'haferflock'],
+          auchanQ: 'Flocons avoine bio'
+        },
+        {
+          id: 'fav-eau-spa-reine',
+          name: 'Eau plate Spa Reine',
+          cat: 'Boissons & Eaux',
+          note: 'Bouteilles 1,5L ou pack 6×1,5L',
+          defaultQty: '2 packs',
+          matchFams: ['Eau Spa Reine'],
+          keywords: ['spa reine'],
+          auchanQ: 'Eau minerale plate'
+        },
+        {
+          id: 'fav-eau-spa-intense',
+          name: 'Eau pétillante Spa Intense',
+          cat: 'Boissons & Eaux',
+          note: '1,5L ou pack 6×1,5L',
+          defaultQty: '1 pack',
+          matchFams: ['Eau Spa Intense'],
+          keywords: ['spa intense'],
+          auchanQ: 'Eau gazeuse'
+        },
+        {
+          id: 'fav-eau-contrex',
+          name: 'Eau minérale Contrex (6×1,5L)',
+          cat: 'Boissons & Eaux',
+          note: 'Pack 6×1,5L',
+          defaultQty: '2 packs',
+          matchFams: ['Eau Contrex 6x1,5L'],
+          keywords: ['contrex'],
+          auchanQ: 'Contrex 6x1.5L'
+        },
+        {
+          id: 'fav-country',
+          name: 'Céréales Country Store (750g)',
+          cat: 'Petit-déjeuner & Épicerie',
+          note: 'Kellogg’s 750g',
+          defaultQty: '1 boîte',
+          matchFams: ['Céréales Country Store 750g'],
+          keywords: ['country store'],
+          auchanQ: 'Country Store 750g'
+        },
+        {
+          id: 'fav-activia',
+          name: 'Yaourts Activia Nature (16 pots)',
+          cat: 'Crèmerie & Fromages',
+          note: 'Format 16×125g (ou 2×8 pots)',
+          defaultQty: '1 pack de 16',
+          matchFams: ['Yaourt Activia Nature'],
+          keywords: ['activia'],
+          auchanQ: 'Activia nature 16'
+        },
+        {
+          id: 'fav-confiture-cereal',
+          name: 'Confiture abricot Céréal (-92% sucre)',
+          cat: 'Petit-déjeuner & Épicerie',
+          note: 'Marque Céréal abricot -92% sucre / sans sucres ajoutés (270g–320g)',
+          defaultQty: '1 pot',
+          matchFams: ['Confiture abricot Céréal (-92% sucre)', '320G CEREAL CONF G'],
+          keywords: ['cereal conf', 'confiture abricot'],
+          auchanQ: 'Confiture abricot Cereal'
+        }
+      ];
+
+      function loadFavorites() {
+        const raw = localStorage.getItem(STORAGE_FAV);
+        if (!raw) return DEFAULT_FAVORITES.map(f => ({ ...f }));
+        try {
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_FAVORITES.map(f => ({ ...f }));
+        } catch (e) {
+          return DEFAULT_FAVORITES.map(f => ({ ...f }));
+        }
+      }
+
+      let favorites = loadFavorites();
+      if (!localStorage.getItem(STORAGE_FAV)) localStorage.setItem(STORAGE_FAV, JSON.stringify(favorites));
+
+      let favListState = Object.assign({
+        selected: {},      // { [id]: { qty: '1', checked: false } }
+        customItems: [],   // [{ id, name, qty, checked }]
+        viewByStore: true
+      }, JSON.parse(localStorage.getItem(STORAGE_FAV_LIST) || '{}'));
+
+      let favCatFilter = 'all';
+      let lastRenderedAgentPrompt = '';
+
+      function saveFavs() { localStorage.setItem(STORAGE_FAV, JSON.stringify(favorites)); }
+      function saveFavList() { localStorage.setItem(STORAGE_FAV_LIST, JSON.stringify(favListState)); }
+
+      function isFavoriteFamily(fam) {
+        const normF = stripAccents(fam).toLowerCase();
+        return favorites.some(f =>
+          (f.matchFams || []).some(mf => stripAccents(mf).toLowerCase() === normF) ||
+          stripAccents(f.name).toLowerCase() === normF
+        );
+      }
+
+      function toggleFavoriteByFamily(fam, catHint) {
+        const normF = stripAccents(fam).toLowerCase();
+        const existingIdx = favorites.findIndex(f =>
+          (f.matchFams || []).some(mf => stripAccents(mf).toLowerCase() === normF) ||
+          stripAccents(f.name).toLowerCase() === normF
+        );
+        if (existingIdx !== -1) {
+          const id = favorites[existingIdx].id;
+          favorites.splice(existingIdx, 1);
+          delete favListState.selected[id];
+        } else {
+          let mappedCat = 'Autres';
+          const cLow = stripAccents(catHint || '').toLowerCase();
+          if (cLow.includes('crem') || cLow.includes('from')) mappedCat = 'Crèmerie & Fromages';
+          else if (cLow.includes('bois') || cLow.includes('eau')) mappedCat = 'Boissons & Eaux';
+          else if (cLow.includes('boul') || cLow.includes('epic')) mappedCat = 'Petit-déjeuner & Épicerie';
+          else if (cLow.includes('drog') || cLow.includes('hyg')) mappedCat = 'Droguerie & Entretien';
+          else if (cLow.includes('fruit') || cLow.includes('viand') || cLow.includes('trait')) mappedCat = 'Frais, Viandes & Légumes';
+          const id = 'fav-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+          favorites.unshift({
+            id,
+            name: fam,
+            cat: mappedCat,
+            note: 'Ajouté depuis le comparateur',
+            defaultQty: '1',
+            matchFams: [fam],
+            keywords: [normF.split(/[^a-z0-9]+/).filter(w => w.length >= 3).slice(0, 3).join(' ')].filter(Boolean),
+            auchanQ: fam
+          });
+          favListState.selected[id] = { qty: '1', checked: false };
+        }
+        saveFavs();
+        saveFavList();
+        refreshAll();
+      }
+
+      function analyzeFavorite(fav, items, comparisons) {
+        const matchFamsLower = new Set((fav.matchFams || []).map(x => stripAccents(x).toLowerCase()));
+        const kws = (fav.keywords || []).map(x => stripAccents(x).toLowerCase().trim()).filter(Boolean);
+
+        const matchesItem = (it) => {
+          if (it.c === 'Réductions & Promos' || it.t <= 0) return false;
+          const famLow = stripAccents(it.f).toLowerCase();
+          if (matchFamsLower.has(famLow)) return true;
+          const txt = stripAccents(`${it.p} ${it.f}`).toLowerCase();
+          return kws.some(kw => kw && txt.includes(kw));
+        };
+
+        const perStore = {};
+        items.forEach(it => {
+          if (!matchesItem(it)) return;
+          const sg = storeGroup(it.s);
+          if (sg === 'other') return;
+          const prev = perStore[sg];
+          if (!prev || (prev.seed && !it.seed) || (!it.seed && (it.i > prev.i || (it.i === prev.i && it.seq > prev.seq)))) {
+            perStore[sg] = it;
+          }
+        });
+
+        // Matching Auchan promos & audited cart benchmarks
+        const promos = AUCHAN_PROMOS.filter(ap => {
+          const apFams = [ap.fam].concat(ap.altFams || []).map(x => stripAccents(x).toLowerCase());
+          if (apFams.some(x => matchFamsLower.has(x))) return true;
+          const txt = stripAccents(`${ap.title} ${ap.fam} ${ap.note}`).toLowerCase();
+          return kws.some(kw => kw && txt.includes(kw));
+        });
+
+        const benchmarks = AUCHAN_CART_BENCHMARK.filter(b => {
+          const bFam = stripAccents(b.fam).toLowerCase();
+          if (matchFamsLower.has(bFam)) return true;
+          const txt = stripAccents(`${b.fam} ${b.auchanLabel}`).toLowerCase();
+          return kws.some(kw => kw && txt.includes(kw));
+        });
+
+        // Determine recommended store
+        let bestStore = 'À vérifier en rayon';
+        let bestSg = 'other';
+        let bestReason = 'Pas encore comparé sur plusieurs enseignes';
+
+        const winBench = benchmarks.find(b => b.verdict === 'win');
+        const keepBench = benchmarks.find(b => b.verdict === 'keep');
+
+        // Special smart breakdown if multi-family (like Fromages)
+        const subComps = comparisons.filter(c => matchFamsLower.has(stripAccents(c.fam).toLowerCase()));
+
+        if (fav.id === 'fav-fromages' && subComps.length) {
+          bestStore = 'Auchan Drive & Colruyt Virton';
+          bestSg = 'fr';
+          bestReason = 'St Môret (2,02 €), Camembert (1,42 €), Comté 24m & Emmental moins chers à Auchan ; Roquefort, Raclette & Maredsous chez Colruyt.';
+        } else if (winBench) {
+          bestStore = 'Auchan Mont-St-Martin';
+          bestSg = 'fr';
+          bestReason = `${winBench.auchanLabel} : ${winBench.cartPrice} (${winBench.note})`;
+        } else if (promos.length && promos[0].kind === 'exact' && !keepBench) {
+          bestStore = 'Auchan Mont-St-Martin';
+          bestSg = 'fr';
+          bestReason = `Promo active : ${promos[0].title} à ${promos[0].netDisplay} (${promos[0].badge})`;
+        } else {
+          // Compare real ticket entries across store groups using latest comparable unit price
+          const entries = Object.entries(perStore).map(([sg, it]) => ({ sg, it }));
+          if (entries.length >= 2) {
+            const units = new Set(entries.map(e => e.it.up.unit));
+            const comparable = units.size === 1;
+            entries.sort((a, b) => (comparable ? a.it.up.val - b.it.up.val : a.it.t - b.it.t));
+            const winner = entries[0];
+            bestStore = winner.it.s;
+            bestSg = winner.sg;
+            bestReason = `Dernier meilleur prix : ${winner.it.up.display} (${winner.it.d}) — ${winner.it.p}`;
+          } else if (entries.length === 1) {
+            bestStore = entries[0].it.s;
+            bestSg = entries[0].sg;
+            bestReason = `Dernier achat : ${entries[0].it.up.display} le ${entries[0].it.d} (${entries[0].it.p})`;
+          } else if (keepBench) {
+            bestStore = keepBench.refStore;
+            bestSg = storeGroup(keepBench.refStore);
+            bestReason = keepBench.note;
+          }
+        }
+
+        // Refine specific items where historical data + Auchan Drive audit give extra precision
+        if (fav.id === 'fav-lait-sl') {
+          bestStore = 'Colruyt Virton (ou Auchan 6x1L)';
+          bestSg = 'colruyt';
+          bestReason = 'Boni sans lactose 1,15 €/L chez Colruyt · Lactel sans lactose 1,31 €/L (7,86 €/6x1L) Auchan Drive · Cactus 1,59 €/L · Dilea Delhaize 2,78 €/L.';
+        } else if (fav.id === 'fav-confiture-cereal') {
+          bestStore = 'Cactus Belle Étoile (3,75 €)';
+          bestSg = 'cactus';
+          bestReason = '3,75 € (270g Cactus) vs 3,99 € (Colruyt) vs 4,75 € (320g Delhaize) — vérifier dispo Auchan Drive.';
+        } else if (fav.id === 'fav-eau-contrex') {
+          bestStore = 'Super U Montmédy / Auchan Drive';
+          bestSg = 'fr';
+          bestReason = '3,08 € Super U (6x1,5L) ou 3,23 € Auchan Drive vs 3,95 € Cactus Belle Étoile.';
+        } else if (fav.id === 'fav-avoine-bio') {
+          bestStore = 'Cactus Belle Étoile (1,39 €)';
+          bestSg = 'cactus';
+          bestReason = '1,39 €/500g Cactus vs 1,49 €/500g AD Delhaize & Carrefour.';
+        }
+
+        return { perStore, promos, benchmarks, bestStore, bestSg, bestReason, subComps };
+      }
+
+      function renderFavoritesTab(items, comparisons) {
+        const activeFavs = favorites.filter(f => Boolean(favListState.selected[f.id]));
+        const totalInList = activeFavs.length + favListState.customItems.length;
+        const checkedCount =
+          activeFavs.filter(f => favListState.selected[f.id].checked).length +
+          favListState.customItems.filter(c => c.checked).length;
+
+        const badge = document.getElementById('tab-badge-fav');
+        if (badge) badge.textContent = totalInList ? `${totalInList}` : `${favorites.length} ★`;
+
+        const kpiEl = document.getElementById('fav-kpis');
+        if (kpiEl) {
+          const storeBuckets = { fr: 0, colruyt: 0, cactus: 0, delhaize: 0, other: 0 };
+          activeFavs.forEach(f => {
+            const info = analyzeFavorite(f, items, comparisons);
+            storeBuckets[info.bestSg] = (storeBuckets[info.bestSg] || 0) + 1;
+          });
+          kpiEl.innerHTML = `
+            <div class="kpi-card"><div class="kpi-label">Favoris enregistrés</div><div class="kpi-value">${favorites.length}</div><div class="kpi-sub">Produits piliers suivis</div></div>
+            <div class="kpi-card"><div class="kpi-label">Dans ma liste active</div><div class="kpi-value" style="color:var(--sage);">${totalInList}</div><div class="kpi-sub">${checkedCount} coché(s) en rayon</div></div>
+            <div class="kpi-card"><div class="kpi-label">Routés France (Auchan / U)</div><div class="kpi-value" style="color:var(--blue);">${storeBuckets.fr}</div><div class="kpi-sub">Promos &amp; gros formats</div></div>
+            <div class="kpi-card"><div class="kpi-label">Colruyt / Cactus / Delhaize</div><div class="kpi-value" style="color:var(--ochre);">${storeBuckets.colruyt + storeBuckets.cactus + storeBuckets.delhaize}</div><div class="kpi-sub">${storeBuckets.colruyt} Colruyt · ${storeBuckets.cactus} Cactus · ${storeBuckets.delhaize} Delhaize</div></div>
+          `;
+        }
+
+        // Left library rendering
+        const q = stripAccents(document.getElementById('fav-search').value || '').toLowerCase().trim();
+        const filteredFavs = favorites.filter(f => {
+          const isSel = Boolean(favListState.selected[f.id]);
+          if (favCatFilter === 'selected' && !isSel) return false;
+          if (favCatFilter !== 'all' && favCatFilter !== 'selected' && f.cat !== favCatFilter) return false;
+          if (q && !stripAccents(`${f.name} ${f.note} ${f.cat} ${(f.keywords || []).join(' ')}`).toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        document.getElementById('fav-library-meta').textContent = `${filteredFavs.length} favori(s) affiché(s) sur ${favorites.length} · Cliquez sur + / ✓ pour bâtir votre liste`;
+
+        document.getElementById('fav-library-list').innerHTML = filteredFavs.map(f => {
+          const sel = favListState.selected[f.id];
+          const isSel = Boolean(sel);
+          const info = analyzeFavorite(f, items, comparisons);
+          const bCls = info.bestSg === 'fr' ? 'badge-blue' : (info.bestSg === 'cactus' ? 'badge-ochre' : (info.bestSg === 'colruyt' ? 'badge-sage' : 'badge-neutral'));
+
+          const storePills = ['fr', 'colruyt', 'cactus', 'delhaize'].map(sg => {
+            const it = info.perStore[sg];
+            if (!it) return '';
+            const lbl = sg === 'fr' ? '🇫🇷 ' + (it.s.includes('Super U') ? 'Super U' : 'Auchan') : (sg === 'colruyt' ? '🇧🇪 Colruyt' : (sg === 'cactus' ? '🇱🇺 Cactus' : '🇧🇪 Delhaize'));
+            return `<span class="badge badge-neutral" title="${escapeHtml(it.p)} (${it.d})">${lbl} : ${it.up.display}</span>`;
+          }).filter(Boolean).join('');
+
+          const promoPill = info.promos.length
+            ? `<a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(info.promos[0].q || f.auchanQ)}" target="_blank" rel="noopener" class="badge badge-terracotta" style="text-decoration:none;">🏷️ Auchan : ${info.promos[0].netDisplay} (${info.promos[0].badge}) ↗</a>`
+            : `<a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(f.auchanQ || f.name)}" target="_blank" rel="noopener" style="font-size:11.5px;color:var(--ink-muted);text-decoration:none;">🔎 Vérifier sur Auchan ↗</a>`;
+
+          const qtyCtrl = isSel ? `
+            <div class="fav-qty-mini">
+              <button type="button" data-fav-act="dec" data-fid="${escapeHtml(f.id)}" title="Diminuer">−</button>
+              <input type="text" data-fav-qty="${escapeHtml(f.id)}" value="${escapeHtml(sel.qty || f.defaultQty || '1')}" style="width:74px;border:none;background:transparent;text-align:center;font-size:12px;font-weight:600;color:var(--ink);">
+              <button type="button" data-fav-act="inc" data-fid="${escapeHtml(f.id)}" title="Augmenter">+</button>
+            </div>
+          ` : '';
+
+          return `<div class="fav-item ${isSel ? 'is-selected' : ''}">
+            <div class="fav-item-head">
+              <div class="fav-item-title-wrap">
+                <button type="button" class="fav-pick-btn" data-fav-act="toggle" data-fid="${escapeHtml(f.id)}" title="${isSel ? 'Retirer de la liste' : 'Ajouter à ma liste'}">${isSel ? '✓' : '+'}</button>
+                <div style="min-width:0;">
+                  <h4 class="fav-item-name">${escapeHtml(f.name)}</h4>
+                  <div class="fav-item-note">${escapeHtml(f.note || f.cat)} <span class="badge badge-neutral" style="margin-left:4px;">${escapeHtml(f.cat)}</span></div>
+                </div>
+              </div>
+              <div class="fav-item-actions">
+                ${qtyCtrl}
+                <button type="button" class="btn-secondary" data-fav-act="edit" data-fid="${escapeHtml(f.id)}" style="padding:4px 8px;font-size:12px;" title="Modifier">✏️</button>
+                <button type="button" class="btn-secondary" data-fav-act="del" data-fid="${escapeHtml(f.id)}" style="padding:4px 8px;font-size:12px;" title="Supprimer ce favori">🗑</button>
+              </div>
+            </div>
+            <div class="fav-prices-row">
+              <span class="badge ${bCls}">🏆 ${escapeHtml(info.bestStore)}</span>
+              ${storePills}
+              ${promoPill}
+            </div>
+            <div style="font-size:12px;color:var(--ink-muted);margin-top:6px;">💡 ${escapeHtml(info.bestReason)}</div>
+          </div>`;
+        }).join('') || `<div class="alert-box">Aucun favori ne correspond à ce filtre. Cliquez sur « ➕ Ajouter un favori » pour en créer un !</div>`;
+
+        // Right Shopping List + Advisor grouping
+        document.getElementById('fav-list-count-note').textContent = `${totalInList} article${totalInList > 1 ? 's' : ''}`;
+        document.getElementById('fav-list-progress').textContent = `${checkedCount} / ${totalInList} cochés`;
+        document.getElementById('fav-list-progress-fill').style.width = totalInList ? `${Math.round(checkedCount / totalInList * 100)}%` : '0%';
+        document.getElementById('fav-print-meta').textContent = `${totalInList} article(s) · Généré le ${new Date().toLocaleDateString('fr-FR')}`;
+        document.getElementById('fav-view-store-btn').classList.toggle('is-active', favListState.viewByStore);
+        document.getElementById('fav-view-flat-btn').classList.toggle('is-active', !favListState.viewByStore);
+
+        const entries = [];
+        activeFavs.forEach(f => {
+          const sel = favListState.selected[f.id];
+          const info = analyzeFavorite(f, items, comparisons);
+          entries.push({
+            kind: 'fav',
+            id: f.id,
+            name: f.name,
+            note: f.note,
+            qty: sel.qty || f.defaultQty || '1',
+            checked: Boolean(sel.checked),
+            storeGroup: info.bestSg,
+            storeLabel: info.bestStore,
+            reason: info.bestReason,
+            auchanQ: f.auchanQ || f.name,
+            perStore: info.perStore,
+            promos: info.promos
+          });
+        });
+        favListState.customItems.forEach(c => {
+          const [autoC, autoF] = autoClassify(c.name);
+          const comp = comparisons.find(x => x.fam === autoF);
+          entries.push({
+            kind: 'custom',
+            id: c.id,
+            name: c.name,
+            note: autoC !== 'Autres & Pharmacie' ? autoC : 'Ajout libre',
+            qty: c.qty || '1',
+            checked: Boolean(c.checked),
+            storeGroup: comp ? comp.best.sg : 'other',
+            storeLabel: comp ? comp.best.storeName : 'À vérifier / Libre',
+            reason: comp ? `Dernier meilleur prix : ${comp.best.display} (${comp.best.date})` : 'Nouveau produit libre',
+            auchanQ: c.name,
+            perStore: comp ? comp.storesMap : {},
+            promos: findPromosForFamily(autoF)
+          });
+        });
+
+        const container = document.getElementById('fav-list-container');
+        if (!entries.length) {
+          container.innerHTML = `<div class="alert-box" style="margin-top:4px;">Votre liste est vide pour le moment.<br>Cliquez sur <strong>+</strong> à gauche devant vos produits recherchés (fromages, lait sans lactose, lessive, Lindt 85%, Contrex, Activia…) ou utilisez l'ajout rapide ci-dessus.</div>`;
+        } else if (!favListState.viewByStore) {
+          container.innerHTML = `<ul class="grocery-list">` + entries.map(e => renderFavListRow(e)).join('') + `</ul>`;
+        } else {
+          const groups = {};
+          entries.forEach(e => {
+            const key = e.storeLabel || 'À vérifier / Libre';
+            if (!groups[key]) groups[key] = { sg: e.storeGroup, items: [] };
+            groups[key].items.push(e);
+          });
+          container.innerHTML = Object.entries(groups).map(([gName, gData]) => {
+            const hCls = (gData.sg === 'fr' || gName.includes('Auchan') || gName.includes('Super U')) ? 'is-fr' : (gData.sg === 'cactus' || gName.includes('Cactus') ? 'is-lu' : '');
+            return `<div class="aisle-group">
+              <div class="aisle-header ${hCls}">
+                <h4 class="aisle-name">${escapeHtml(gName)}</h4>
+                <span style="font-size:11.5px;color:var(--ink-muted);font-weight:600;">${gData.items.length}</span>
+              </div>
+              <ul class="grocery-list">${gData.items.map(e => renderFavListRow(e)).join('')}</ul>
+            </div>`;
+          }).join('');
+        }
+
+        // Build clean Agent Prompt Preview
+        if (!entries.length) {
+          lastRenderedAgentPrompt = "Ajoutez d'abord des produits à votre liste (bouton + à gauche) pour générer automatiquement le message prêt à envoyer à l'Agent.";
+        } else {
+          const lines = entries.map((e, i) => {
+            const refs = ['fr', 'colruyt', 'cactus', 'delhaize'].map(sg => {
+              const it = e.perStore && e.perStore[sg];
+              if (!it) return null;
+              const sShort = sg === 'fr' ? (it.s && it.s.includes('Super U') ? 'Super U' : 'Auchan') : (sg === 'colruyt' ? 'Colruyt' : (sg === 'cactus' ? 'Cactus' : 'Delhaize'));
+              return `${sShort} ${it.up ? it.up.display : fmtEuro(it.t)} (${it.d})`;
+            }).filter(Boolean);
+            const refStr = refs.length ? ` | Derniers prix : ${refs.join(', ')}` : '';
+            const spec = e.note ? ` (${e.note})` : '';
+            return `${i + 1}. ${e.name}${spec} — Qté : ${e.qty}${refStr}`;
+          });
+          lastRenderedAgentPrompt =
+            `Voici ma liste de courses favorite du moment (${entries.length} articles).\n` +
+            `Peux-tu vérifier avec ton agent les promos actuelles (Auchan Drive Mont-Saint-Martin, Super U Montmédy, Colruyt Virton, Cactus Belle-Étoile, Delhaize) et me conseiller exactement où acheter chaque produit cette semaine ?\n\n` +
+            lines.join('\n');
+        }
+        document.getElementById('fav-agent-preview').textContent = lastRenderedAgentPrompt;
+      }
+
+      function renderFavListRow(e) {
+        const promoTag = e.promos && e.promos.length
+          ? `<div class="no-print" style="font-size:11px;color:var(--terracotta);margin-top:2px;"><a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(e.promos[0].q || e.auchanQ)}" target="_blank" rel="noopener" style="color:var(--terracotta);text-decoration:none;">🏷️ ${escapeHtml(e.promos[0].netDisplay)} (${escapeHtml(e.promos[0].badge)}) ↗</a></div>`
+          : `<div class="no-print" style="font-size:11px;color:var(--ink-muted);margin-top:2px;">${escapeHtml(e.reason)} · <a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(e.auchanQ)}" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">Auchan ↗</a></div>`;
+        return `<li class="grocery-item ${e.checked ? 'is-checked' : ''}">
+          <div class="grocery-label" style="justify-content:space-between;">
+            <label style="display:flex;align-items:flex-start;gap:9px;flex:1;cursor:pointer;">
+              <input type="checkbox" class="grocery-checkbox" data-fav-check="${escapeHtml(e.kind)}:${escapeHtml(e.id)}" ${e.checked ? 'checked' : ''}>
+              <span class="grocery-name"><strong>${escapeHtml(e.name)}</strong>${promoTag}</span>
+            </label>
+            <span class="grocery-qty" style="margin-right:6px;">${escapeHtml(e.qty)}</span>
+            <button type="button" class="text-link-btn no-print" data-fav-remove="${escapeHtml(e.kind)}:${escapeHtml(e.id)}" title="Retirer de la liste" style="padding:2px 6px;color:var(--ink-muted);">✕</button>
+          </div>
+        </li>`;
+      }
+
+      // Event bindings for Tab Favorites
+      document.getElementById('fav-toggle-form-btn').addEventListener('click', () => {
+        const box = document.getElementById('fav-form-box');
+        document.getElementById('fav-edit-id').value = '';
+        document.getElementById('fav-in-name').value = '';
+        document.getElementById('fav-in-note').value = '';
+        document.getElementById('fav-in-qty').value = '1';
+        document.getElementById('fav-in-kw').value = '';
+        box.hidden = !box.hidden;
+        if (!box.hidden) document.getElementById('fav-in-name').focus();
+      });
+
+      document.getElementById('fav-cancel-btn').addEventListener('click', () => {
+        document.getElementById('fav-form-box').hidden = true;
+      });
+
+      document.getElementById('fav-save-btn').addEventListener('click', () => {
+        const name = document.getElementById('fav-in-name').value.trim();
+        if (!name) return;
+        const cat = document.getElementById('fav-in-cat').value;
+        const note = document.getElementById('fav-in-note').value.trim();
+        const defaultQty = document.getElementById('fav-in-qty').value.trim() || '1';
+        const kwRaw = document.getElementById('fav-in-kw').value.trim();
+        const keywords = kwRaw
+          ? kwRaw.split(',').map(s => s.trim()).filter(Boolean)
+          : stripAccents(name).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 3).slice(0, 4);
+        const editId = document.getElementById('fav-edit-id').value;
+
+        if (editId) {
+          const idx = favorites.findIndex(f => f.id === editId);
+          if (idx !== -1) {
+            favorites[idx] = { ...favorites[idx], name, cat, note, defaultQty, keywords, auchanQ: name };
+          }
+        } else {
+          const id = 'fav-' + Date.now();
+          favorites.unshift({ id, name, cat, note, defaultQty, matchFams: [], keywords, auchanQ: name });
+          favListState.selected[id] = { qty: defaultQty, checked: false };
+          saveFavList();
+        }
+        saveFavs();
+        document.getElementById('fav-form-box').hidden = true;
+        refreshAll();
+      });
+
+      document.getElementById('fav-search').addEventListener('input', () => refreshAll());
+      document.querySelectorAll('#fav-cat-chips .filter-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          favCatFilter = chip.dataset.fcat;
+          document.querySelectorAll('#fav-cat-chips .filter-chip').forEach(c => c.classList.toggle('is-active', c === chip));
+          refreshAll();
+        });
+      });
+
+      document.getElementById('fav-library-list').addEventListener('click', e => {
+        const btn = e.target.closest('[data-fav-act]');
+        if (!btn) return;
+        const act = btn.dataset.favAct;
+        const fid = btn.dataset.fid;
+        const fav = favorites.find(f => f.id === fid);
+        if (!fav) return;
+
+        if (act === 'toggle') {
+          if (favListState.selected[fid]) delete favListState.selected[fid];
+          else favListState.selected[fid] = { qty: fav.defaultQty || '1', checked: false };
+          saveFavList();
+          refreshAll();
+        } else if (act === 'inc' || act === 'dec') {
+          const cur = favListState.selected[fid] || { qty: fav.defaultQty || '1', checked: false };
+          const m = String(cur.qty).match(/^(\d+)(.*)$/);
+          if (m) {
+            const n = Math.max(1, parseInt(m[1], 10) + (act === 'inc' ? 1 : -1));
+            cur.qty = `${n}${m[2]}`;
+          } else {
+            cur.qty = act === 'inc' ? '2' : '1';
+          }
+          favListState.selected[fid] = cur;
+          saveFavList();
+          refreshAll();
+        } else if (act === 'edit') {
+          document.getElementById('fav-edit-id').value = fav.id;
+          document.getElementById('fav-in-name').value = fav.name;
+          document.getElementById('fav-in-cat').value = fav.cat;
+          document.getElementById('fav-in-note').value = fav.note || '';
+          document.getElementById('fav-in-qty').value = fav.defaultQty || '1';
+          document.getElementById('fav-in-kw').value = (fav.keywords || []).join(', ');
+          document.getElementById('fav-form-box').hidden = false;
+          document.getElementById('fav-in-name').focus();
+        } else if (act === 'del') {
+          favorites = favorites.filter(f => f.id !== fid);
+          delete favListState.selected[fid];
+          saveFavs();
+          saveFavList();
+          refreshAll();
+        }
+      });
+
+      document.getElementById('fav-library-list').addEventListener('change', e => {
+        const inp = e.target.closest('[data-fav-qty]');
+        if (!inp) return;
+        const fid = inp.dataset.favQty;
+        if (favListState.selected[fid]) {
+          favListState.selected[fid].qty = inp.value.trim() || '1';
+          saveFavList();
+          refreshAll();
+        }
+      });
+
+      document.getElementById('fav-select-all-btn').addEventListener('click', () => {
+        favorites.forEach(f => {
+          if (!favListState.selected[f.id]) favListState.selected[f.id] = { qty: f.defaultQty || '1', checked: false };
+        });
+        saveFavList();
+        refreshAll();
+      });
+
+      document.getElementById('fav-reset-defaults-btn').addEventListener('click', () => {
+        const existingIds = new Set(favorites.map(f => f.id));
+        DEFAULT_FAVORITES.forEach(df => { if (!existingIds.has(df.id)) favorites.push({ ...df }); });
+        saveFavs();
+        refreshAll();
+      });
+
+      function addCustomFavListItem() {
+        const inp = document.getElementById('fav-custom-input');
+        const qtyInp = document.getElementById('fav-custom-qty');
+        const name = inp.value.trim();
+        if (!name) return;
+        favListState.customItems.push({ id: 'c-' + Date.now(), name, qty: qtyInp.value.trim() || '1', checked: false });
+        inp.value = '';
+        qtyInp.value = '1';
+        saveFavList();
+        refreshAll();
+      }
+      document.getElementById('fav-custom-add-btn').addEventListener('click', addCustomFavListItem);
+      document.getElementById('fav-custom-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCustomFavListItem(); } });
+
+      document.getElementById('fav-list-container').addEventListener('change', e => {
+        const cb = e.target.closest('[data-fav-check]');
+        if (!cb) return;
+        const [kind, id] = cb.dataset.favCheck.split(':');
+        if (kind === 'fav' && favListState.selected[id]) favListState.selected[id].checked = cb.checked;
+        if (kind === 'custom') {
+          const item = favListState.customItems.find(c => c.id === id);
+          if (item) item.checked = cb.checked;
+        }
+        saveFavList();
+        refreshAll();
+      });
+
+      document.getElementById('fav-list-container').addEventListener('click', e => {
+        const rm = e.target.closest('[data-fav-remove]');
+        if (!rm) return;
+        const [kind, id] = rm.dataset.favRemove.split(':');
+        if (kind === 'fav') delete favListState.selected[id];
+        if (kind === 'custom') favListState.customItems = favListState.customItems.filter(c => c.id !== id);
+        saveFavList();
+        refreshAll();
+      });
+
+      document.getElementById('fav-view-store-btn').addEventListener('click', () => { favListState.viewByStore = true; saveFavList(); refreshAll(); });
+      document.getElementById('fav-view-flat-btn').addEventListener('click', () => { favListState.viewByStore = false; saveFavList(); refreshAll(); });
+      document.getElementById('fav-uncheck-all-btn').addEventListener('click', () => {
+        Object.values(favListState.selected).forEach(v => { v.checked = false; });
+        favListState.customItems.forEach(c => { c.checked = false; });
+        saveFavList();
+        refreshAll();
+      });
+      document.getElementById('fav-clear-list-btn').addEventListener('click', () => {
+        favListState.selected = {};
+        favListState.customItems = [];
+        saveFavList();
+        refreshAll();
+      });
+
+      document.getElementById('fav-print-btn').addEventListener('click', () => {
+        document.body.classList.add('printing-favorites');
+        window.print();
+        setTimeout(() => document.body.classList.remove('printing-favorites'), 500);
+      });
+
+      function copyAgentPrompt() {
+        if (navigator.clipboard && lastRenderedAgentPrompt) {
+          navigator.clipboard.writeText(lastRenderedAgentPrompt);
+        }
+        const fb = document.getElementById('fav-copy-feedback');
+        fb.innerHTML = `<div class="alert-box is-success" style="margin-top:8px;">✓ Liste copiée ! Il vous suffit maintenant de faire Ctrl + V dans notre discussion pour que l'agent vous conseille où acheter chaque article.</div>`;
+        setTimeout(() => { if (fb) fb.innerHTML = ''; }, 6000);
+      }
+      document.getElementById('fav-copy-agent-btn').addEventListener('click', copyAgentPrompt);
+      document.getElementById('fav-top-copy-btn').addEventListener('click', () => {
+        copyAgentPrompt();
+        document.getElementById('fav-shopping-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      document.getElementById('fav-export-json-btn').addEventListener('click', () => {
+        const payload = { favorites, favListState, exportedAt: new Date().toISOString() };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'mes_favoris_courses.json'; a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('fav-import-json-input').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (Array.isArray(data.favorites)) { favorites = data.favorites; saveFavs(); }
+            if (data.favListState) { favListState = Object.assign({ selected: {}, customItems: [], viewByStore: true }, data.favListState); saveFavList(); }
+            refreshAll();
+          } catch (err) {
+            document.getElementById('fav-copy-feedback').innerHTML = `<div class="alert-box is-error">Fichier JSON invalide.</div>`;
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
       function refreshAll() {
         const items = getCleanItems();
         const comparisons = buildLivePriceEngine(items);
@@ -2237,6 +3211,7 @@ function doPost(e) {
         renderAuchanPromos(comparisons);
         renderAuchanBenchmark(items, comparisons);
         updateSimulator();
+        renderFavoritesTab(items, comparisons);
         renderRecurrence(items, comparisons);
         renderMeals(comparisons);
         renderHistory(items);
