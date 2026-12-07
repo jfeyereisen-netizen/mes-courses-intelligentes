@@ -1646,8 +1646,8 @@ function doPost(e) {
           const uLabel = (u === 'ml' || u === 'cl' || u === 'l') ? '€/L' : '€/kg';
           if (totalBase > 0) return { val: tot / totalBase, unit: uLabel, display: fmtEuro(tot / totalBase) + uLabel.slice(1) };
         }
-        // Single size in name (e.g. 750g, 1L, 400g, S/S270G)
-        let mSz = txt.match(/(?:^|[^0-9.])(\d+(?:\.\d+)?)\s*(g|gr|kg|ml|cl|l)(?:\b|$)/);
+        // Single size in name (e.g. 750g, 1L, 400g, S/S270G, NAT.750ML, FEINB.500G)
+        let mSz = txt.match(/(?:^|[^0-9])(\d+(?:\.\d+)?)\s*(g|gr|kg|ml|cl|l)(?:\b|$)/);
         if (mSz) {
           const sz = parseFloat(mSz[1]), u = mSz[2];
           let base = sz;
@@ -2560,13 +2560,23 @@ function doPost(e) {
         },
         {
           id: 'fav-adoucissant',
-          name: 'Adoucissant linge & lingettes sèche-linge',
+          name: 'Adoucissant linge liquide (bidon 750ml–1,5L)',
           cat: 'Droguerie & Entretien',
-          note: 'Lenor / Soupline lingettes / Écover / Boni 1,5L',
-          defaultQty: '1',
-          matchFams: ['Adoucissant linge', 'Soupline lingettes', 'ADOUC.DCEUR.ANTAN U NAT.750ML', 'ECOVER ADOUCIS.', 'DLL 1L ECO ADOUCIS', 'ASSOUP.CONC.POMMIE.1L/40D'],
-          keywords: ['adouc', 'assoup', 'lenor', 'soupline'],
+          note: 'Boni 1,5L / Auchan concentré 750ml / Soupline 1,5L / Écover',
+          defaultQty: '1 bidon',
+          matchFams: ['Adoucissant linge', 'ADOUC.DCEUR.ANTAN U NAT.750ML', 'ECOVER ADOUCIS.', 'DLL 1L ECO ADOUCIS', 'ASSOUP.CONC.POMMIE.1L/40D'],
+          keywords: ['adouc', 'assoup', 'ecover', 'lenor'],
           auchanQ: 'Adoucissant linge'
+        },
+        {
+          id: 'fav-lingettes-soupline',
+          name: 'Lingettes sèche-linge (Soupline / Auchan x20)',
+          cat: 'Droguerie & Entretien',
+          note: 'Boîte 20 lingettes sèche-linge',
+          defaultQty: '1 boîte',
+          matchFams: ['Soupline lingettes'],
+          keywords: ['soupline lingettes', 'lingettes assoup'],
+          auchanQ: 'Soupline lingettes'
         },
         {
           id: 'fav-papier-wc',
@@ -2660,19 +2670,41 @@ function doPost(e) {
         }
       ];
 
+      const STORAGE_FAV_VER = 'mci_favorites_ver';
+      const CURRENT_FAV_VER = '13';
+
       function loadFavorites() {
         const raw = localStorage.getItem(STORAGE_FAV);
         if (!raw) return DEFAULT_FAVORITES.map(f => ({ ...f }));
         try {
           const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_FAVORITES.map(f => ({ ...f }));
+          if (!Array.isArray(parsed) || !parsed.length) return DEFAULT_FAVORITES.map(f => ({ ...f }));
+          const savedVer = localStorage.getItem(STORAGE_FAV_VER);
+          if (savedVer !== CURRENT_FAV_VER) {
+            const defById = Object.fromEntries(DEFAULT_FAVORITES.map(df => [df.id, df]));
+            const migrated = parsed.map(f => (defById[f.id] && !f.userEdited) ? { ...defById[f.id] } : f);
+            const presentIds = new Set(migrated.map(f => f.id));
+            if (!presentIds.has('fav-lingettes-soupline')) {
+              const idx = migrated.findIndex(f => f.id === 'fav-adoucissant');
+              const ling = { ...defById['fav-lingettes-soupline'] };
+              if (idx !== -1) migrated.splice(idx + 1, 0, ling);
+              else migrated.push(ling);
+            }
+            localStorage.setItem(STORAGE_FAV, JSON.stringify(migrated));
+            localStorage.setItem(STORAGE_FAV_VER, CURRENT_FAV_VER);
+            return migrated;
+          }
+          return parsed;
         } catch (e) {
           return DEFAULT_FAVORITES.map(f => ({ ...f }));
         }
       }
 
       let favorites = loadFavorites();
-      if (!localStorage.getItem(STORAGE_FAV)) localStorage.setItem(STORAGE_FAV, JSON.stringify(favorites));
+      if (!localStorage.getItem(STORAGE_FAV)) {
+        localStorage.setItem(STORAGE_FAV, JSON.stringify(favorites));
+        localStorage.setItem(STORAGE_FAV_VER, CURRENT_FAV_VER);
+      }
 
       let favListState = Object.assign({
         selected: {},      // { [id]: { qty: '1', checked: false } }
@@ -2881,6 +2913,15 @@ function doPost(e) {
           if (!optionsByKey['fr-auchan'] || optionsByKey['fr-auchan'].val > 1.31) {
             optionsByKey['fr-auchan'] = { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 1.31, unit: '€/L', display: '1,31 €/L (6×1L)', date: '06/12/2026', prodName: 'Lactel sans lactose 6x1L (7,86 €)', isPromo: true };
           }
+        } else if (fav.id === 'fav-eau-spa-reine') {
+          Object.values(optionsByKey).forEach(o => {
+            if (o.unit === '€/u' && o.val > 1.5 && o.prodName.toLowerCase().includes('6x1.5')) {
+              const perL = o.val / 9;
+              o.unit = '€/L';
+              o.val = perL;
+              o.display = `${fmtEuro(perL)}/L (${fmtEuro(perL * 9)})`;
+            }
+          });
         } else if (fav.id === 'fav-activia') {
           if (!optionsByKey['fr-auchan'] || optionsByKey['fr-auchan'].val > 2.48) {
             optionsByKey['fr-auchan'] = { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 2.48, unit: '€/kg', display: '2,48 €/kg (4,95 €/16)', date: '06/12/2026', prodName: 'Activia Nature 16x125g', isPromo: true };
@@ -2896,9 +2937,11 @@ function doPost(e) {
             optionsByKey['fr-superu'].display = '3,90 €/30 lav.';
           }
         } else if (fav.id === 'fav-adoucissant') {
-          if (!optionsByKey['fr-auchan']) {
-            optionsByKey['fr-auchan'] = { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 2.51, unit: '€/L', display: '2,51 €/L (3,77 €)', date: '06/12/2026', prodName: 'Auchan Adoucissant 1,5L (+ Soupline x20 3,24 €)', isPromo: true };
+          if (!optionsByKey['fr-auchan'] || optionsByKey['fr-auchan'].unit !== '€/L' || optionsByKey['fr-auchan'].val > 2.28) {
+            optionsByKey['fr-auchan'] = { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 2.28, unit: '€/L', display: '2,28 €/L net (750ml)', date: '07/12/2026', prodName: 'Auchan Adoucissant concentré 750ml (1,90€ −10% Waaoh = 1,71€ · Soupline 1,5L 3,05€/L)', isPromo: true };
           }
+        } else if (fav.id === 'fav-lingettes-soupline') {
+          optionsByKey['fr-auchan'] = { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 3.24, unit: '€/u', display: '3,24 € (ou 1,81 € Auchan)', date: '06/12/2026', prodName: 'Soupline grand air x20 (3,24 €) ou Auchan x20 (1,81 €)', isPromo: true };
         } else if (fav.id === 'fav-papier-wc') {
           optionsByKey['fr-superu'] = { tourKey: 'fr-superu', sg: 'fr', storeName: 'Super U Montmédy', shortLabel: '🇫🇷 Super U', val: 0.27, unit: '€/u', display: '0,27 €/rlx (x48)', date: '30/03/2026', prodName: 'Renova 3 plis x48 (12,96 €)', isPromo: false };
           optionsByKey['fr-auchan'] = { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 0.38, unit: '€/u', display: '0,38 €/rlx (x6)', date: '06/12/2026', prodName: 'Auchan 3 ép. (ou Lotus x32 promo)', isPromo: true };
@@ -2947,7 +2990,7 @@ function doPost(e) {
         if (fav.id === 'fav-fromages') {
           bestReason = 'Bleu (1er) : St Môret, Camembert, Comté & Emmental à Auchan Drive · Vert (2e) : Roquefort, Raclette & plateau chez Colruyt.';
         } else if (fav.id === 'fav-adoucissant' && first && second) {
-          bestReason = `Bidon 1,5L : 1er Colruyt (${first.display}) · 2e Auchan (${second.display}). Pour les lingettes sèche-linge Soupline : Auchan 3,24 € vs Colruyt 4,49 €.`;
+          bestReason = `1er choix : ${first.shortLabel} (${first.display}) · 2e choix : ${second.shortLabel} (${second.display}, Soupline 1,5L à 3,05 €/L).`;
         }
 
         // Compute savings % between #1 and highest price when units match
@@ -3215,7 +3258,7 @@ function doPost(e) {
         if (editId) {
           const idx = favorites.findIndex(f => f.id === editId);
           if (idx !== -1) {
-            favorites[idx] = { ...favorites[idx], name, cat, note, defaultQty, keywords, auchanQ: name };
+            favorites[idx] = { ...favorites[idx], name, cat, note, defaultQty, keywords, auchanQ: name, userEdited: true };
           }
         } else {
           const id = 'fav-' + Date.now();
