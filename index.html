@@ -482,6 +482,29 @@
       background: var(--surface); border: 1px solid var(--blue-border);
       font-size: 12px; line-height: 1.45; color: var(--ink); max-height: 170px; overflow-y: auto; white-space: pre-wrap;
     }
+    .badge-choice-1 {
+      background: #1B5FA7; color: #FFFFFF; border-color: #144A84; font-weight: 700;
+      box-shadow: 0 1px 3px rgba(27, 95, 167, 0.25);
+    }
+    .badge-choice-2 {
+      background: #2C7A4B; color: #FFFFFF; border-color: #215E3A; font-weight: 700;
+      box-shadow: 0 1px 3px rgba(44, 122, 75, 0.22);
+    }
+    .badge-choice-3 {
+      background: var(--bg); color: var(--ink-muted); border-color: var(--border);
+    }
+    .fav-legend-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 15px; border-radius: var(--radius-md); background: var(--surface);
+      border: 1px solid var(--border); margin-bottom: 16px; font-size: 12.5px; box-shadow: var(--shadow-sm);
+    }
+    .tour-bar {
+      background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 8px 10px; margin-bottom: 10px; font-size: 12px;
+    }
+    .tour-checks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; }
+    .tour-check { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 600; color: var(--ink); }
+    .tour-check input { accent-color: var(--sage); }
   </style>
 </head>
 <body>
@@ -740,6 +763,19 @@
 
         <div class="kpi-grid" id="fav-kpis"></div>
 
+        <div class="fav-legend-bar">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <strong>Lecture rapide :</strong>
+            <span class="badge badge-choice-1">🔵 1er choix (Meilleur prix)</span>
+            <span class="badge badge-choice-2">🟢 2e choix (Alternative)</span>
+            <span class="badge badge-choice-3">⚪ Autres magasins</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <span class="badge badge-neutral" id="fav-freshness-pill">📅 Promos web : 06/12/2026 · Tickets Drive : en direct</span>
+            <button type="button" class="btn-secondary" id="fav-daily-agent-btn" style="font-size:12px;padding:5px 10px;">🤖 Actualiser promos du jour via l'Agent</button>
+          </div>
+        </div>
+
         <div class="fav-layout">
           <!-- Colonne gauche : Bibliothèque de favoris -->
           <div class="fav-library-col">
@@ -824,6 +860,17 @@
               <input type="text" id="fav-custom-input" class="text-input" style="flex:1;min-width:150px;" placeholder="Ajout rapide libre (ex : Bananes, Poulet…)">
               <input type="text" id="fav-custom-qty" class="text-input" style="width:76px;" value="1" placeholder="Qté">
               <button type="button" class="btn-sage" id="fav-custom-add-btn" style="padding:8px 12px;">+</button>
+            </div>
+
+            <div class="tour-bar no-print">
+              <div style="font-weight:700;color:var(--ink);">🚗 Ma tournée prévue (bascule auto sur le 2e choix vert si un magasin est décoché) :</div>
+              <div class="tour-checks" id="fav-tour-checks">
+                <label class="tour-check"><input type="checkbox" value="fr-auchan" checked> 🇫🇷 Auchan</label>
+                <label class="tour-check"><input type="checkbox" value="fr-superu" checked> 🇫🇷 Super U</label>
+                <label class="tour-check"><input type="checkbox" value="colruyt" checked> 🇧🇪 Colruyt</label>
+                <label class="tour-check"><input type="checkbox" value="cactus" checked> 🇱🇺 Cactus</label>
+                <label class="tour-check"><input type="checkbox" value="delhaize" checked> 🇧🇪 Delhaize</label>
+              </div>
             </div>
 
             <div class="no-print" style="margin-bottom:10px;">
@@ -1599,8 +1646,8 @@ function doPost(e) {
           const uLabel = (u === 'ml' || u === 'cl' || u === 'l') ? '€/L' : '€/kg';
           if (totalBase > 0) return { val: tot / totalBase, unit: uLabel, display: fmtEuro(tot / totalBase) + uLabel.slice(1) };
         }
-        // Single size in name (e.g. 750g, 1L, 400g)
-        let mSz = txt.match(/\b([\d.]+)\s*(g|gr|kg|ml|cl|l)\b/);
+        // Single size in name (e.g. 750g, 1L, 400g, S/S270G)
+        let mSz = txt.match(/(?:^|[^0-9.])(\d+(?:\.\d+)?)\s*(g|gr|kg|ml|cl|l)(?:\b|$)/);
         if (mSz) {
           const sz = parseFloat(mSz[1]), u = mSz[2];
           let base = sz;
@@ -2683,6 +2730,32 @@ function doPost(e) {
         refreshAll();
       }
 
+      function storeTourKey(storeName) {
+        const s = String(storeName || '').toLowerCase();
+        if (s.includes('auchan')) return 'fr-auchan';
+        if (s.includes('super u')) return 'fr-superu';
+        if (s.includes('colruyt')) return 'colruyt';
+        if (s.includes('cactus')) return 'cactus';
+        if (s.includes('delhaize')) return 'delhaize';
+        return 'other';
+      }
+
+      function shortStoreTag(storeName) {
+        const s = String(storeName || '');
+        if (s.includes('Auchan')) return '🇫🇷 Auchan';
+        if (s.includes('Super U')) return '🇫🇷 Super U';
+        if (s.includes('Colruyt')) return '🇧🇪 Colruyt';
+        if (s.includes('Cactus')) return '🇱🇺 Cactus';
+        if (s.includes('Delhaize')) return '🇧🇪 Delhaize';
+        return s;
+      }
+
+      function getSelectedTourStores() {
+        const checks = document.querySelectorAll('#fav-tour-checks input[type="checkbox"]');
+        if (!checks.length) return new Set(['fr-auchan', 'fr-superu', 'colruyt', 'cactus', 'delhaize']);
+        return new Set([...checks].filter(c => c.checked).map(c => c.value));
+      }
+
       function analyzeFavorite(fav, items, comparisons) {
         const matchFamsLower = new Set((fav.matchFams || []).map(x => stripAccents(x).toLowerCase()));
         const kws = (fav.keywords || []).map(x => stripAccents(x).toLowerCase().trim()).filter(Boolean);
@@ -2695,24 +2768,33 @@ function doPost(e) {
           return kws.some(kw => kw && txt.includes(kw));
         };
 
-        const perStore = {};
+        // Track latest entry per exact store (auchan, superu, colruyt, cactus, delhaize)
+        const perExactStore = {};
         items.forEach(it => {
           if (!matchesItem(it)) return;
-          const sg = storeGroup(it.s);
-          if (sg === 'other') return;
-          const prev = perStore[sg];
+          const tk = storeTourKey(it.s);
+          if (tk === 'other') return;
+          const prev = perExactStore[tk];
           if (!prev || (prev.seed && !it.seed) || (!it.seed && (it.i > prev.i || (it.i === prev.i && it.seq > prev.seq)))) {
-            perStore[sg] = it;
+            perExactStore[tk] = it;
           }
         });
 
-        // Matching Auchan promos & audited cart benchmarks
-        const promos = AUCHAN_PROMOS.filter(ap => {
+        // Matching Auchan promos (prefer exact matches; only fallback to altFams if no exact match and not Contrex)
+        const exactPromos = AUCHAN_PROMOS.filter(ap => {
+          if (ap.kind !== 'exact') return false;
+          const apFam = stripAccents(ap.fam).toLowerCase();
+          if (matchFamsLower.has(apFam)) return true;
+          const txt = stripAccents(`${ap.title} ${ap.fam}`).toLowerCase();
+          return kws.some(kw => kw && txt.includes(kw));
+        });
+        const altPromos = fav.id === 'fav-eau-contrex' ? [] : AUCHAN_PROMOS.filter(ap => {
           const apFams = [ap.fam].concat(ap.altFams || []).map(x => stripAccents(x).toLowerCase());
           if (apFams.some(x => matchFamsLower.has(x))) return true;
           const txt = stripAccents(`${ap.title} ${ap.fam} ${ap.note}`).toLowerCase();
           return kws.some(kw => kw && txt.includes(kw));
         });
+        const promos = exactPromos.length ? exactPromos : altPromos;
 
         const benchmarks = AUCHAN_CART_BENCHMARK.filter(b => {
           const bFam = stripAccents(b.fam).toLowerCase();
@@ -2721,71 +2803,129 @@ function doPost(e) {
           return kws.some(kw => kw && txt.includes(kw));
         });
 
-        // Determine recommended store
-        let bestStore = 'À vérifier en rayon';
-        let bestSg = 'other';
-        let bestReason = 'Pas encore comparé sur plusieurs enseignes';
+        // Build ranked options across the 5 stores
+        const optionsByKey = {};
+        Object.entries(perExactStore).forEach(([tk, it]) => {
+          optionsByKey[tk] = {
+            tourKey: tk,
+            sg: storeGroup(it.s),
+            storeName: it.s,
+            shortLabel: shortStoreTag(it.s),
+            val: it.up.val,
+            unit: it.up.unit,
+            display: it.up.display,
+            date: it.d,
+            prodName: it.p,
+            isPromo: false
+          };
+        });
 
+        // Inject live audited Auchan Drive prices/promos if cheaper or absent from receipts
         const winBench = benchmarks.find(b => b.verdict === 'win');
-        const keepBench = benchmarks.find(b => b.verdict === 'keep');
-
-        // Special smart breakdown if multi-family (like Fromages)
-        const subComps = comparisons.filter(c => matchFamsLower.has(stripAccents(c.fam).toLowerCase()));
-
-        if (fav.id === 'fav-fromages' && subComps.length) {
-          bestStore = 'Auchan Drive & Colruyt Virton';
-          bestSg = 'fr';
-          bestReason = 'St Môret (2,02 €), Camembert (1,42 €), Comté 24m & Emmental moins chers à Auchan ; Roquefort, Raclette & Maredsous chez Colruyt.';
-        } else if (winBench) {
-          bestStore = 'Auchan Mont-St-Martin';
-          bestSg = 'fr';
-          bestReason = `${winBench.auchanLabel} : ${winBench.cartPrice} (${winBench.note})`;
-        } else if (promos.length && promos[0].kind === 'exact' && !keepBench) {
-          bestStore = 'Auchan Mont-St-Martin';
-          bestSg = 'fr';
-          bestReason = `Promo active : ${promos[0].title} à ${promos[0].netDisplay} (${promos[0].badge})`;
-        } else {
-          // Compare real ticket entries across store groups using latest comparable unit price
-          const entries = Object.entries(perStore).map(([sg, it]) => ({ sg, it }));
-          if (entries.length >= 2) {
-            const units = new Set(entries.map(e => e.it.up.unit));
-            const comparable = units.size === 1;
-            entries.sort((a, b) => (comparable ? a.it.up.val - b.it.up.val : a.it.t - b.it.t));
-            const winner = entries[0];
-            bestStore = winner.it.s;
-            bestSg = winner.sg;
-            bestReason = `Dernier meilleur prix : ${winner.it.up.display} (${winner.it.d}) — ${winner.it.p}`;
-          } else if (entries.length === 1) {
-            bestStore = entries[0].it.s;
-            bestSg = entries[0].sg;
-            bestReason = `Dernier achat : ${entries[0].it.up.display} le ${entries[0].it.d} (${entries[0].it.p})`;
-          } else if (keepBench) {
-            bestStore = keepBench.refStore;
-            bestSg = storeGroup(keepBench.refStore);
-            bestReason = keepBench.note;
+        if (winBench && winBench.cartVal > 0) {
+          const curA = optionsByKey['fr-auchan'];
+          if (!curA || (curA.unit === winBench.unit && winBench.cartVal < curA.val) || fav.id === 'fav-lindt-85') {
+            optionsByKey['fr-auchan'] = {
+              tourKey: 'fr-auchan',
+              sg: 'fr',
+              storeName: 'Auchan Mont-St-Martin',
+              shortLabel: '🇫🇷 Auchan Drive',
+              val: winBench.cartVal,
+              unit: winBench.unit,
+              display: winBench.cartPrice,
+              date: '06/12/2026',
+              prodName: winBench.auchanLabel,
+              isPromo: true
+            };
+          }
+        } else if (exactPromos.length && exactPromos[0].netVal > 0) {
+          const ep = exactPromos[0];
+          const curA = optionsByKey['fr-auchan'];
+          if (!curA || (curA.unit === ep.unit && ep.netVal < curA.val)) {
+            optionsByKey['fr-auchan'] = {
+              tourKey: 'fr-auchan',
+              sg: 'fr',
+              storeName: 'Auchan Mont-St-Martin',
+              shortLabel: '🇫🇷 Auchan Drive',
+              val: ep.netVal,
+              unit: ep.unit,
+              display: ep.netDisplay,
+              date: '06/12/2026',
+              prodName: ep.title,
+              isPromo: true
+            };
           }
         }
 
-        // Refine specific items where historical data + Auchan Drive audit give extra precision
+        // Specific multi-item / pack adjustments when receipt units differ across stores
         if (fav.id === 'fav-lait-sl') {
-          bestStore = 'Colruyt Virton (ou Auchan 6x1L)';
-          bestSg = 'colruyt';
-          bestReason = 'Boni sans lactose 1,15 €/L chez Colruyt · Lactel sans lactose 1,31 €/L (7,86 €/6x1L) Auchan Drive · Cactus 1,59 €/L · Dilea Delhaize 2,78 €/L.';
-        } else if (fav.id === 'fav-confiture-cereal') {
-          bestStore = 'Cactus Belle Étoile (3,75 €)';
-          bestSg = 'cactus';
-          bestReason = '3,75 € (270g Cactus) vs 3,99 € (Colruyt) vs 4,75 € (320g Delhaize) — vérifier dispo Auchan Drive.';
-        } else if (fav.id === 'fav-eau-contrex') {
-          bestStore = 'Super U Montmédy / Auchan Drive';
-          bestSg = 'fr';
-          bestReason = '3,08 € Super U (6x1,5L) ou 3,23 € Auchan Drive vs 3,95 € Cactus Belle Étoile.';
-        } else if (fav.id === 'fav-avoine-bio') {
-          bestStore = 'Cactus Belle Étoile (1,39 €)';
-          bestSg = 'cactus';
-          bestReason = '1,39 €/500g Cactus vs 1,49 €/500g AD Delhaize & Carrefour.';
+          if (!optionsByKey['fr-auchan'] || optionsByKey['fr-auchan'].val > 1.31) {
+            optionsByKey['fr-auchan'] = { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 1.31, unit: '€/L', display: '1,31 €/L (6×1L)', date: '06/12/2026', prodName: 'Lactel sans lactose 6x1L (7,86 €)', isPromo: true };
+          }
+        } else if (fav.id === 'fav-activia') {
+          if (!optionsByKey['fr-auchan'] || optionsByKey['fr-auchan'].val > 2.48) {
+            optionsByKey['fr-auchan'] = { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 2.48, unit: '€/kg', display: '2,48 €/kg (4,95 €/16)', date: '06/12/2026', prodName: 'Activia Nature 16x125g', isPromo: true };
+          }
+          if (optionsByKey['delhaize'] && optionsByKey['delhaize'].unit === '€/u') {
+            // Delhaize ACTIVIA YOG ENT NA pack of 8x125g = 1kg -> 3,15 €/kg
+            optionsByKey['delhaize'].unit = '€/kg';
+            optionsByKey['delhaize'].display = fmtEuro(optionsByKey['delhaize'].val) + '/kg';
+          }
+        } else if (fav.id === 'fav-lessive') {
+          optionsByKey['fr-auchan'] = { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 1.70, unit: '€/L', display: '1,70 €/L (5,09 €/3L)', date: '06/12/2026', prodName: 'Auchan Savon de Marseille 3L (ou Mir 2,99 €/L)', isPromo: true };
+          if (optionsByKey['fr-superu'] && optionsByKey['fr-superu'].unit === '€/u') {
+            optionsByKey['fr-superu'].val = 3.90;
+            optionsByKey['fr-superu'].display = '3,90 €/30 lav.';
+          }
+        } else if (fav.id === 'fav-adoucissant') {
+          if (!optionsByKey['fr-auchan']) {
+            optionsByKey['fr-auchan'] = { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 2.51, unit: '€/L', display: '2,51 €/L (3,77 €)', date: '06/12/2026', prodName: 'Auchan Adoucissant 1,5L (+ Soupline x20 3,24 €)', isPromo: true };
+          }
+        } else if (fav.id === 'fav-papier-wc') {
+          optionsByKey['fr-superu'] = { tourKey: 'fr-superu', sg: 'fr', storeName: 'Super U Montmédy', shortLabel: '🇫🇷 Super U', val: 0.27, unit: '€/u', display: '0,27 €/rlx (x48)', date: '30/03/2026', prodName: 'Renova 3 plis x48 (12,96 €)', isPromo: false };
+          optionsByKey['fr-auchan'] = { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 0.38, unit: '€/u', display: '0,38 €/rlx (x6)', date: '06/12/2026', prodName: 'Auchan 3 ép. (ou Lotus x32 promo)', isPromo: true };
         }
 
-        return { perStore, promos, benchmarks, bestStore, bestSg, bestReason, subComps };
+        let rankedOptions = Object.values(optionsByKey);
+
+        // Special handling for broad "Fromages" basket
+        const subComps = comparisons.filter(c => matchFamsLower.has(stripAccents(c.fam).toLowerCase()));
+        if (fav.id === 'fav-fromages') {
+          rankedOptions = [
+            { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 1, unit: 'mix', display: 'St Môret 2,02€ · Camemb. 1,42€ · Comté', date: '06/12/2026', prodName: 'St Môret, Camembert, Comté 24m, Emmental', isPromo: true },
+            { tourKey: 'colruyt', sg: 'colruyt', storeName: 'Colruyt Virton', shortLabel: '🇧🇪 Colruyt', val: 2, unit: 'mix', display: 'Roquefort 1,59€ · Maredsous · Raclette', date: '03/12/2026', prodName: 'Roquefort, Raclette, Maredsous, Pié d’Angloys', isPromo: false }
+          ];
+          if (optionsByKey['cactus']) rankedOptions.push({ ...optionsByKey['cactus'], val: 3 });
+          if (optionsByKey['delhaize']) rankedOptions.push({ ...optionsByKey['delhaize'], val: 4 });
+        } else if (rankedOptions.length >= 2) {
+          const units = new Set(rankedOptions.map(o => o.unit));
+          const comparable = units.size === 1;
+          rankedOptions.sort((a, b) => (comparable ? a.val - b.val : (a.unit === '€/L' || a.unit === '€/kg' ? a.val - b.val : 1)));
+        }
+
+        const first = rankedOptions[0] || null;
+        const second = rankedOptions[1] || null;
+
+        let bestStore = first ? first.storeName : 'À vérifier en rayon';
+        let bestSg = first ? first.sg : 'other';
+        let bestReason = first
+          ? `1er choix : ${first.shortLabel} (${first.display})${second ? ` · 2e choix : ${second.shortLabel} (${second.display})` : ''}`
+          : 'Aucun achat récent trouvé — vérifier en rayon';
+
+        if (fav.id === 'fav-fromages') {
+          bestReason = 'Bleu (1er) : St Môret, Camembert, Comté & Emmental à Auchan Drive · Vert (2e) : Roquefort, Raclette & plateau chez Colruyt.';
+        } else if (fav.id === 'fav-adoucissant' && first && second) {
+          bestReason = `Bidon 1,5L : 1er Colruyt (${first.display}) · 2e Auchan (${second.display}). Pour les lingettes sèche-linge Soupline : Auchan 3,24 € vs Colruyt 4,49 €.`;
+        }
+
+        // Compute savings % between #1 and highest price when units match
+        let saveText = '';
+        if (rankedOptions.length >= 2 && rankedOptions[0].unit === rankedOptions[rankedOptions.length - 1].unit && rankedOptions[rankedOptions.length - 1].val > 0) {
+          const pct = Math.round(((rankedOptions[rankedOptions.length - 1].val - rankedOptions[0].val) / rankedOptions[rankedOptions.length - 1].val) * 100);
+          if (pct > 0) saveText = `−${pct} % vs le plus cher`;
+        }
+
+        return { perExactStore, rankedOptions, first, second, promos, benchmarks, bestStore, bestSg, bestReason, saveText, subComps };
       }
 
       function renderFavoritesTab(items, comparisons) {
@@ -2798,20 +2938,42 @@ function doPost(e) {
         const badge = document.getElementById('tab-badge-fav');
         if (badge) badge.textContent = totalInList ? `${totalInList}` : `${favorites.length} ★`;
 
+        const allowedStores = getSelectedTourStores();
+
+        // Pick best allowed store option for a favorite given today's tour checkboxes
+        function pickForTour(info) {
+          if (!info.rankedOptions.length) return { opt: null, rank: 0, fallback: false };
+          for (let i = 0; i < info.rankedOptions.length; i++) {
+            if (allowedStores.has(info.rankedOptions[i].tourKey)) {
+              return { opt: info.rankedOptions[i], rank: i + 1, fallback: i > 0 };
+            }
+          }
+          return { opt: info.rankedOptions[0], rank: 1, fallback: false };
+        }
+
         const kpiEl = document.getElementById('fav-kpis');
         if (kpiEl) {
-          const storeBuckets = { fr: 0, colruyt: 0, cactus: 0, delhaize: 0, other: 0 };
+          const storeBuckets = { fr: 0, colruyt: 0, cactus: 0, delhaize: 0, fallbackCount: 0 };
           activeFavs.forEach(f => {
             const info = analyzeFavorite(f, items, comparisons);
-            storeBuckets[info.bestSg] = (storeBuckets[info.bestSg] || 0) + 1;
+            const pick = pickForTour(info);
+            const sg = pick.opt ? pick.opt.sg : info.bestSg;
+            if (storeBuckets[sg] !== undefined) storeBuckets[sg]++;
+            if (pick.fallback) storeBuckets.fallbackCount++;
           });
           kpiEl.innerHTML = `
-            <div class="kpi-card"><div class="kpi-label">Favoris enregistrés</div><div class="kpi-value">${favorites.length}</div><div class="kpi-sub">Produits piliers suivis</div></div>
-            <div class="kpi-card"><div class="kpi-label">Dans ma liste active</div><div class="kpi-value" style="color:var(--sage);">${totalInList}</div><div class="kpi-sub">${checkedCount} coché(s) en rayon</div></div>
-            <div class="kpi-card"><div class="kpi-label">Routés France (Auchan / U)</div><div class="kpi-value" style="color:var(--blue);">${storeBuckets.fr}</div><div class="kpi-sub">Promos &amp; gros formats</div></div>
-            <div class="kpi-card"><div class="kpi-label">Colruyt / Cactus / Delhaize</div><div class="kpi-value" style="color:var(--ochre);">${storeBuckets.colruyt + storeBuckets.cactus + storeBuckets.delhaize}</div><div class="kpi-sub">${storeBuckets.colruyt} Colruyt · ${storeBuckets.cactus} Cactus · ${storeBuckets.delhaize} Delhaize</div></div>
+            <div class="kpi-card"><div class="kpi-label">Favoris suivis</div><div class="kpi-value">${favorites.length}</div><div class="kpi-sub">🔵 1er choix · 🟢 2e choix</div></div>
+            <div class="kpi-card"><div class="kpi-label">Dans ma liste active</div><div class="kpi-value" style="color:var(--sage);">${totalInList}</div><div class="kpi-sub">${checkedCount} coché(s) · ${storeBuckets.fallbackCount} repli 2e choix</div></div>
+            <div class="kpi-card"><div class="kpi-label">Routés France (Auchan / U)</div><div class="kpi-value" style="color:#1B5FA7;">${storeBuckets.fr}</div><div class="kpi-sub">Promos &amp; gros formats</div></div>
+            <div class="kpi-card"><div class="kpi-label">Colruyt / Cactus / Delhaize</div><div class="kpi-value" style="color:#2C7A4B;">${storeBuckets.colruyt + storeBuckets.cactus + storeBuckets.delhaize}</div><div class="kpi-sub">${storeBuckets.colruyt} Colruyt · ${storeBuckets.cactus} Cactus · ${storeBuckets.delhaize} Delhaize</div></div>
           `;
         }
+
+        // Freshness badge reflecting latest real receipt date
+        const latestIso = items.filter(x => !x.seed).reduce((m, x) => (x.i > m ? x.i : m), '');
+        const latestFr = latestIso ? normDate(latestIso) : '04/12/2026';
+        const freshEl = document.getElementById('fav-freshness-pill');
+        if (freshEl) freshEl.textContent = `📅 Promos web : 06/12/2026 · Dernier ticket Drive : ${latestFr}`;
 
         // Left library rendering
         const q = stripAccents(document.getElementById('fav-search').value || '').toLowerCase().trim();
@@ -2823,24 +2985,25 @@ function doPost(e) {
           return true;
         });
 
-        document.getElementById('fav-library-meta').textContent = `${filteredFavs.length} favori(s) affiché(s) sur ${favorites.length} · Cliquez sur + / ✓ pour bâtir votre liste`;
+        document.getElementById('fav-library-meta').textContent = `${filteredFavs.length} favori(s) affiché(s) sur ${favorites.length} · Classement automatique Bleu (1er) / Vert (2e)`;
 
         document.getElementById('fav-library-list').innerHTML = filteredFavs.map(f => {
           const sel = favListState.selected[f.id];
           const isSel = Boolean(sel);
           const info = analyzeFavorite(f, items, comparisons);
-          const bCls = info.bestSg === 'fr' ? 'badge-blue' : (info.bestSg === 'cactus' ? 'badge-ochre' : (info.bestSg === 'colruyt' ? 'badge-sage' : 'badge-neutral'));
 
-          const storePills = ['fr', 'colruyt', 'cactus', 'delhaize'].map(sg => {
-            const it = info.perStore[sg];
-            if (!it) return '';
-            const lbl = sg === 'fr' ? '🇫🇷 ' + (it.s.includes('Super U') ? 'Super U' : 'Auchan') : (sg === 'colruyt' ? '🇧🇪 Colruyt' : (sg === 'cactus' ? '🇱🇺 Cactus' : '🇧🇪 Delhaize'));
-            return `<span class="badge badge-neutral" title="${escapeHtml(it.p)} (${it.d})">${lbl} : ${it.up.display}</span>`;
-          }).filter(Boolean).join('');
+          const rankedPills = info.rankedOptions.map((opt, idx) => {
+            if (idx === 0) {
+              return `<span class="badge badge-choice-1" title="${escapeHtml(opt.prodName)} (${opt.date})">🔵 1er · ${escapeHtml(opt.shortLabel)} : ${escapeHtml(opt.display)}</span>`;
+            }
+            if (idx === 1) {
+              return `<span class="badge badge-choice-2" title="${escapeHtml(opt.prodName)} (${opt.date})">🟢 2e · ${escapeHtml(opt.shortLabel)} : ${escapeHtml(opt.display)}</span>`;
+            }
+            return `<span class="badge badge-choice-3" title="${escapeHtml(opt.prodName)} (${opt.date})">${escapeHtml(opt.shortLabel)} : ${escapeHtml(opt.display)}</span>`;
+          }).join('');
 
-          const promoPill = info.promos.length
-            ? `<a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(info.promos[0].q || f.auchanQ)}" target="_blank" rel="noopener" class="badge badge-terracotta" style="text-decoration:none;">🏷️ Auchan : ${info.promos[0].netDisplay} (${info.promos[0].badge}) ↗</a>`
-            : `<a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(f.auchanQ || f.name)}" target="_blank" rel="noopener" style="font-size:11.5px;color:var(--ink-muted);text-decoration:none;">🔎 Vérifier sur Auchan ↗</a>`;
+          const saveBadge = info.saveText ? `<span class="badge badge-terracotta">${escapeHtml(info.saveText)}</span>` : '';
+          const promoLink = `<a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(f.auchanQ || f.name)}" target="_blank" rel="noopener" style="font-size:11.5px;color:var(--ink-muted);text-decoration:none;">🔎 Vérifier Auchan ↗</a>`;
 
           const qtyCtrl = isSel ? `
             <div class="fav-qty-mini">
@@ -2866,15 +3029,15 @@ function doPost(e) {
               </div>
             </div>
             <div class="fav-prices-row">
-              <span class="badge ${bCls}">🏆 ${escapeHtml(info.bestStore)}</span>
-              ${storePills}
-              ${promoPill}
+              ${rankedPills || `<span class="badge badge-choice-3">Aucun relevé historique</span>`}
+              ${saveBadge}
+              ${promoLink}
             </div>
             <div style="font-size:12px;color:var(--ink-muted);margin-top:6px;">💡 ${escapeHtml(info.bestReason)}</div>
           </div>`;
         }).join('') || `<div class="alert-box">Aucun favori ne correspond à ce filtre. Cliquez sur « ➕ Ajouter un favori » pour en créer un !</div>`;
 
-        // Right Shopping List + Advisor grouping
+        // Right Shopping List + Advisor grouping (respects Ma tournée prévue checkboxes!)
         document.getElementById('fav-list-count-note').textContent = `${totalInList} article${totalInList > 1 ? 's' : ''}`;
         document.getElementById('fav-list-progress').textContent = `${checkedCount} / ${totalInList} cochés`;
         document.getElementById('fav-list-progress-fill').style.width = totalInList ? `${Math.round(checkedCount / totalInList * 100)}%` : '0%';
@@ -2886,6 +3049,8 @@ function doPost(e) {
         activeFavs.forEach(f => {
           const sel = favListState.selected[f.id];
           const info = analyzeFavorite(f, items, comparisons);
+          const pick = pickForTour(info);
+          const chosen = pick.opt;
           entries.push({
             kind: 'fav',
             id: f.id,
@@ -2893,11 +3058,14 @@ function doPost(e) {
             note: f.note,
             qty: sel.qty || f.defaultQty || '1',
             checked: Boolean(sel.checked),
-            storeGroup: info.bestSg,
-            storeLabel: info.bestStore,
+            rank: pick.rank || 1,
+            fallback: pick.fallback,
+            storeGroup: chosen ? chosen.sg : info.bestSg,
+            storeLabel: chosen ? chosen.storeName : info.bestStore,
+            priceBadge: chosen ? chosen.display : '',
             reason: info.bestReason,
             auchanQ: f.auchanQ || f.name,
-            perStore: info.perStore,
+            rankedOptions: info.rankedOptions,
             promos: info.promos
           });
         });
@@ -2911,11 +3079,14 @@ function doPost(e) {
             note: autoC !== 'Autres & Pharmacie' ? autoC : 'Ajout libre',
             qty: c.qty || '1',
             checked: Boolean(c.checked),
+            rank: 1,
+            fallback: false,
             storeGroup: comp ? comp.best.sg : 'other',
             storeLabel: comp ? comp.best.storeName : 'À vérifier / Libre',
+            priceBadge: comp ? comp.best.display : '',
             reason: comp ? `Dernier meilleur prix : ${comp.best.display} (${comp.best.date})` : 'Nouveau produit libre',
             auchanQ: c.name,
-            perStore: comp ? comp.storesMap : {},
+            rankedOptions: [],
             promos: findPromosForFamily(autoF)
           });
         });
@@ -2946,36 +3117,34 @@ function doPost(e) {
 
         // Build clean Agent Prompt Preview
         if (!entries.length) {
-          lastRenderedAgentPrompt = "Ajoutez d'abord des produits à votre liste (bouton + à gauche) pour générer automatiquement le message prêt à envoyer à l'Agent.";
+          lastRenderedAgentPrompt = "Ajoutez d'abord des produits à votre liste (bouton + à gauche) pour générer automatiquement le message prêt à envoyer à l'Agent, ou cliquez en haut sur « 🤖 Actualiser promos du jour via l'Agent ».";
         } else {
           const lines = entries.map((e, i) => {
-            const refs = ['fr', 'colruyt', 'cactus', 'delhaize'].map(sg => {
-              const it = e.perStore && e.perStore[sg];
-              if (!it) return null;
-              const sShort = sg === 'fr' ? (it.s && it.s.includes('Super U') ? 'Super U' : 'Auchan') : (sg === 'colruyt' ? 'Colruyt' : (sg === 'cactus' ? 'Cactus' : 'Delhaize'));
-              return `${sShort} ${it.up ? it.up.display : fmtEuro(it.t)} (${it.d})`;
-            }).filter(Boolean);
-            const refStr = refs.length ? ` | Derniers prix : ${refs.join(', ')}` : '';
+            const refs = (e.rankedOptions || []).slice(0, 3).map((o, idx) => `${idx === 0 ? '1er' : (idx === 1 ? '2e' : '3e')} ${o.shortLabel}: ${o.display}`);
+            const refStr = refs.length ? ` | Classement actuel : ${refs.join(' · ')}` : '';
             const spec = e.note ? ` (${e.note})` : '';
             return `${i + 1}. ${e.name}${spec} — Qté : ${e.qty}${refStr}`;
           });
           lastRenderedAgentPrompt =
             `Voici ma liste de courses favorite du moment (${entries.length} articles).\n` +
-            `Peux-tu vérifier avec ton agent les promos actuelles (Auchan Drive Mont-Saint-Martin, Super U Montmédy, Colruyt Virton, Cactus Belle-Étoile, Delhaize) et me conseiller exactement où acheter chaque produit cette semaine ?\n\n` +
+            `Peux-tu vérifier avec ton agent les promos actuelles (Auchan Drive Mont-Saint-Martin, Super U Montmédy, Colruyt Virton, Cactus Belle-Étoile, Delhaize), mettre à jour le classement Bleu (1er choix) / Vert (2e choix) et me conseiller où acheter chaque produit cette semaine ?\n\n` +
             lines.join('\n');
         }
         document.getElementById('fav-agent-preview').textContent = lastRenderedAgentPrompt;
       }
 
       function renderFavListRow(e) {
-        const promoTag = e.promos && e.promos.length
-          ? `<div class="no-print" style="font-size:11px;color:var(--terracotta);margin-top:2px;"><a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(e.promos[0].q || e.auchanQ)}" target="_blank" rel="noopener" style="color:var(--terracotta);text-decoration:none;">🏷️ ${escapeHtml(e.promos[0].netDisplay)} (${escapeHtml(e.promos[0].badge)}) ↗</a></div>`
-          : `<div class="no-print" style="font-size:11px;color:var(--ink-muted);margin-top:2px;">${escapeHtml(e.reason)} · <a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(e.auchanQ)}" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">Auchan ↗</a></div>`;
+        const rankPill = e.rank === 1
+          ? `<span class="badge badge-choice-1" style="font-size:10.5px;padding:1px 6px;">🔵 1er choix${e.priceBadge ? ' · ' + escapeHtml(e.priceBadge) : ''}</span>`
+          : (e.rank === 2
+            ? `<span class="badge badge-choice-2" style="font-size:10.5px;padding:1px 6px;">🟢 2e choix${e.fallback ? ' (repli)' : ''}${e.priceBadge ? ' · ' + escapeHtml(e.priceBadge) : ''}</span>`
+            : `<span class="badge badge-choice-3" style="font-size:10.5px;padding:1px 6px;">⚪ Choix ${e.rank}${e.priceBadge ? ' · ' + escapeHtml(e.priceBadge) : ''}</span>`);
+        const infoSub = `<div class="no-print" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:3px;">${rankPill}<a href="https://www.auchan.fr/recherche?text=${encodeURIComponent(e.auchanQ)}" target="_blank" rel="noopener" style="font-size:11px;color:var(--blue);text-decoration:none;">Auchan ↗</a></div>`;
         return `<li class="grocery-item ${e.checked ? 'is-checked' : ''}">
           <div class="grocery-label" style="justify-content:space-between;">
             <label style="display:flex;align-items:flex-start;gap:9px;flex:1;cursor:pointer;">
               <input type="checkbox" class="grocery-checkbox" data-fav-check="${escapeHtml(e.kind)}:${escapeHtml(e.id)}" ${e.checked ? 'checked' : ''}>
-              <span class="grocery-name"><strong>${escapeHtml(e.name)}</strong>${promoTag}</span>
+              <span class="grocery-name"><strong>${escapeHtml(e.name)}</strong>${infoSub}</span>
             </label>
             <span class="grocery-qty" style="margin-right:6px;">${escapeHtml(e.qty)}</span>
             <button type="button" class="text-link-btn no-print" data-fav-remove="${escapeHtml(e.kind)}:${escapeHtml(e.id)}" title="Retirer de la liste" style="padding:2px 6px;color:var(--ink-muted);">✕</button>
@@ -3174,6 +3343,18 @@ function doPost(e) {
       document.getElementById('fav-copy-agent-btn').addEventListener('click', copyAgentPrompt);
       document.getElementById('fav-top-copy-btn').addEventListener('click', () => {
         copyAgentPrompt();
+        document.getElementById('fav-shopping-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      document.getElementById('fav-tour-checks').addEventListener('change', () => refreshAll());
+      document.getElementById('fav-daily-agent-btn').addEventListener('click', () => {
+        const allLines = favorites.map((f, i) => `${i + 1}. ${f.name}${f.note ? ' (' + f.note + ')' : ''}`);
+        const msg =
+          `Peux-tu lancer ton agent pour vérifier les promos d'aujourd'hui (${new Date().toLocaleDateString('fr-FR')}) sur Auchan Drive Mont-Saint-Martin, Super U Montmédy, Colruyt Virton, Cactus Belle-Étoile et Delhaize, puis mettre à jour dans mon appli HTML le classement Bleu (1er choix) et Vert (2e choix) de tous mes produits favoris :\n\n` +
+          allLines.join('\n');
+        if (navigator.clipboard) navigator.clipboard.writeText(msg);
+        document.getElementById('fav-agent-preview').textContent = msg;
+        const fb = document.getElementById('fav-copy-feedback');
+        fb.innerHTML = `<div class="alert-box is-success" style="margin-top:8px;">✓ Demande de mise à jour des promos de vos ${favorites.length} favoris copiée ! Collez-la ici dans notre chat (Ctrl + V).</div>`;
         document.getElementById('fav-shopping-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
 
