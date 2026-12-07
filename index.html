@@ -2798,9 +2798,7 @@ function doPost(e) {
 
         const benchmarks = AUCHAN_CART_BENCHMARK.filter(b => {
           const bFam = stripAccents(b.fam).toLowerCase();
-          if (matchFamsLower.has(bFam)) return true;
-          const txt = stripAccents(`${b.fam} ${b.auchanLabel}`).toLowerCase();
-          return kws.some(kw => kw && txt.includes(kw));
+          return matchFamsLower.has(bFam);
         });
 
         // Build ranked options across the 5 stores
@@ -2832,7 +2830,7 @@ function doPost(e) {
               shortLabel: '🇫🇷 Auchan Drive',
               val: winBench.cartVal,
               unit: winBench.unit,
-              display: winBench.cartPrice,
+              display: fav.id === 'fav-lindt-85' ? '1,76 €/tabl. (5,28 €/3)' : winBench.cartPrice,
               date: '06/12/2026',
               prodName: winBench.auchanLabel,
               isPromo: true
@@ -2857,8 +2855,29 @@ function doPost(e) {
           }
         }
 
-        // Specific multi-item / pack adjustments when receipt units differ across stores
-        if (fav.id === 'fav-lait-sl') {
+        // Specific multi-item / pack unit normalizations so 1st/2nd sort compares apples-to-apples
+        if (fav.id === 'fav-lindt-85') {
+          Object.values(optionsByKey).forEach(o => {
+            if (o.unit === '€/u' && o.val > 0 && o.val < 10) {
+              o.unit = '€/kg';
+              o.val = o.val * 10;
+              o.display = fmtEuro(o.val / 10) + '/tabl.';
+            } else if (o.unit === '€/kg' && o.tourKey !== 'fr-auchan') {
+              o.display = fmtEuro(o.val / 10) + '/tabl.';
+            }
+          });
+        } else if (fav.id === 'fav-eau-contrex') {
+          Object.values(optionsByKey).forEach(o => {
+            if (o.unit === '€/u' && o.val > 1.5) {
+              const perL = o.val / 9;
+              o.unit = '€/L';
+              o.val = perL;
+              o.display = `${fmtEuro(perL)}/L (${fmtEuro(perL * 9)})`;
+            } else if (o.unit === '€/L') {
+              o.display = `${fmtEuro(o.val)}/L (${fmtEuro(o.val * 9)})`;
+            }
+          });
+        } else if (fav.id === 'fav-lait-sl') {
           if (!optionsByKey['fr-auchan'] || optionsByKey['fr-auchan'].val > 1.31) {
             optionsByKey['fr-auchan'] = { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 1.31, unit: '€/L', display: '1,31 €/L (6×1L)', date: '06/12/2026', prodName: 'Lactel sans lactose 6x1L (7,86 €)', isPromo: true };
           }
@@ -2867,7 +2886,6 @@ function doPost(e) {
             optionsByKey['fr-auchan'] = { tourKey: 'fr-auchan', sg: 'fr', storeName: 'Auchan Mont-St-Martin', shortLabel: '🇫🇷 Auchan Drive', val: 2.48, unit: '€/kg', display: '2,48 €/kg (4,95 €/16)', date: '06/12/2026', prodName: 'Activia Nature 16x125g', isPromo: true };
           }
           if (optionsByKey['delhaize'] && optionsByKey['delhaize'].unit === '€/u') {
-            // Delhaize ACTIVIA YOG ENT NA pack of 8x125g = 1kg -> 3,15 €/kg
             optionsByKey['delhaize'].unit = '€/kg';
             optionsByKey['delhaize'].display = fmtEuro(optionsByKey['delhaize'].val) + '/kg';
           }
@@ -2888,7 +2906,7 @@ function doPost(e) {
 
         let rankedOptions = Object.values(optionsByKey);
 
-        // Special handling for broad "Fromages" basket
+        // Special handling for broad "Fromages" basket & Spa Intense alternative
         const subComps = comparisons.filter(c => matchFamsLower.has(stripAccents(c.fam).toLowerCase()));
         if (fav.id === 'fav-fromages') {
           rankedOptions = [
@@ -2901,6 +2919,20 @@ function doPost(e) {
           const units = new Set(rankedOptions.map(o => o.unit));
           const comparable = units.size === 1;
           rankedOptions.sort((a, b) => (comparable ? a.val - b.val : (a.unit === '€/L' || a.unit === '€/kg' ? a.val - b.val : 1)));
+        }
+        if (fav.id === 'fav-eau-spa-intense' && rankedOptions.length === 1) {
+          rankedOptions.push({
+            tourKey: 'fr-auchan',
+            sg: 'fr',
+            storeName: 'Auchan Mont-St-Martin (alt. Quézac)',
+            shortLabel: '🇫🇷 Auchan (alt. Quézac)',
+            val: 0.31,
+            unit: '€/L',
+            display: '0,31 €/L (6×1,15L)',
+            date: '06/12/2026',
+            prodName: 'Alternative Quézac −68 % 2e (Spa absent Drive)',
+            isPromo: true
+          });
         }
 
         const first = rankedOptions[0] || null;
